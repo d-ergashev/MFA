@@ -52,20 +52,35 @@ class FaceLandmarkMapperTest {
     @Test
     fun `approximate iris gaze ratio classifies left and right shifts`() {
         val landmarks = blankLandmarks()
-        // Left eye corners: 33 (0.2), 133 (0.4); iris 468 near 0.22 -> ~0.10 (left)
+        // Left eye corners: 33 (0.2), 133 (0.4); open eyelids 159/145 (EAR = 0.40 >= 0.18)
         landmarks[33] = NormalizedLandmark(0.20f, 0.40f, 0f)
         landmarks[133] = NormalizedLandmark(0.40f, 0.40f, 0f)
-        landmarks[468] = NormalizedLandmark(0.22f, 0.40f, 0f)
+        landmarks[159] = NormalizedLandmark(0.30f, 0.36f, 0f)
+        landmarks[145] = NormalizedLandmark(0.30f, 0.44f, 0f)
+        landmarks[468] = NormalizedLandmark(0.22f, 0.40f, 0f) // ratio = ~0.10 (left)
 
-        // Right eye corners: 362 (0.6), 263 (0.8); iris 473 near 0.62 -> ~0.10 (left)
+        // Right eye corners: 362 (0.6), 263 (0.8); open eyelids 386/374 (EAR = 0.40 >= 0.18)
         landmarks[362] = NormalizedLandmark(0.60f, 0.40f, 0f)
         landmarks[263] = NormalizedLandmark(0.80f, 0.40f, 0f)
-        landmarks[473] = NormalizedLandmark(0.62f, 0.40f, 0f)
+        landmarks[386] = NormalizedLandmark(0.70f, 0.36f, 0f)
+        landmarks[374] = NormalizedLandmark(0.70f, 0.44f, 0f)
+        landmarks[473] = NormalizedLandmark(0.62f, 0.40f, 0f) // ratio = ~0.10 (left)
 
-        val result = FaceLandmarkMapper.estimateEyeMovement(landmarks, emptyMap())
+        val leftResult = FaceLandmarkMapper.estimateEyeMovement(landmarks, emptyMap())
 
-        assertTrue(result.leftEyeHorizontalRatio < 0.3f)
-        assertEquals(EyeGazeDirection.LEFT, result.approximateDirection)
+        assertFalse(leftResult.bothEyesBlinking)
+        assertTrue(leftResult.leftEyeHorizontalRatio < 0.3f)
+        assertEquals(EyeGazeDirection.LEFT, leftResult.approximateDirection)
+
+        // Shift both irises toward the right corner of each eye span (~0.90)
+        landmarks[468] = NormalizedLandmark(0.38f, 0.40f, 0f)
+        landmarks[473] = NormalizedLandmark(0.78f, 0.40f, 0f)
+
+        val rightResult = FaceLandmarkMapper.estimateEyeMovement(landmarks, emptyMap())
+
+        assertFalse(rightResult.bothEyesBlinking)
+        assertTrue(rightResult.leftEyeHorizontalRatio > 0.7f)
+        assertEquals(EyeGazeDirection.RIGHT, rightResult.approximateDirection)
     }
 
     @Test

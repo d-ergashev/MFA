@@ -517,12 +517,16 @@ class SentinelVisionViewModel(application: Application) : AndroidViewModel(appli
 internal class CameraBindLifecycleGuard {
     private val lock = Any()
     private var generation: Long = 0L
+    private var activeAttemptGeneration: Long? = null
 
     fun beginAttempt(): Long = synchronized(lock) {
-        ++generation
+        val next = ++generation
+        activeAttemptGeneration = next
+        next
     }
 
     fun invalidatePending(): Long = synchronized(lock) {
+        activeAttemptGeneration = null
         ++generation
     }
 
@@ -532,7 +536,8 @@ internal class CameraBindLifecycleGuard {
         currentState: VerificationUiState,
         permissionState: CameraPermissionState
     ): Boolean = synchronized(lock) {
-        if (attemptGeneration != generation) return false
+        val active = activeAttemptGeneration ?: return false
+        if (attemptGeneration != active) return false
         if (currentState.sessionId != expectedSessionId) return false
         if (permissionState != CameraPermissionState.GRANTED) return false
         isCameraDependentState(currentState.state)
