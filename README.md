@@ -19,3 +19,11 @@ View your app in AI Studio: https://ai.studio/apps/a468b645-5324-43e8-bf66-ac4ef
 4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
 5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
 6. Run the app on an emulator or physical device
+
+## Integrated Authentication Architecture
+
+SecureMFA + **SENTINEL X** run as a unified continuous authentication pipeline:
+
+`Login (Credentials) -> SENTINEL X (7-Step On-Device Vision) -> Verification Success (Policy Check) -> Required MFA Factors (Biometric / OTP / Push) -> Authorized Dashboard`
+
+See [SENTINEL_X_INTEGRATED_ARCHITECTURE.md](SENTINEL_X_INTEGRATED_ARCHITECTURE.md) for full state machine, `AuthenticationTransaction` lifecycle, security boundaries, and verification details.

@@ -7,6 +7,7 @@ import androidx.camera.view.PreviewView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewModelScope
+import com.example.sentinel.authentication.SentinelVerificationResult
 import com.example.sentinel.vision.camera.CameraPermissionHandler
 import com.example.sentinel.vision.camera.CameraPermissionState
 import com.example.sentinel.vision.camera.SentinelCameraManager
@@ -15,29 +16,39 @@ import com.example.sentinel.vision.model.AnalysisStatus
 import com.example.sentinel.vision.model.VisionAnalysisResult
 import com.example.sentinel.vision.util.VisionError
 import com.example.sentinel.vision.util.VisionErrorHandler
+import com.example.sentinel.vision.verification.SequentialVerificationEngine
+import com.example.sentinel.vision.verification.VerificationFailureReason
+import com.example.sentinel.vision.verification.VerificationState
+import com.example.sentinel.vision.verification.VerificationStep
+import com.example.sentinel.vision.verification.VerificationUiState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel for SENTINEL X Real Vision Mode.
+ * ViewModel orchestrating SENTINEL X Real Vision Mode as a guided,
+ * sequential 7-step verification wizard.
  *
- * Coordinates CameraX lifecycle binding, runtime camera permission state,
- * MediaPipe Face Landmarker model loading, and live-stream inference results.
- * Completely isolated from Demo Mode state.
+ * Bridges CameraX frame streaming, MediaPipe Face Landmarker live-stream
+ * inference, and [SequentialVerificationEngine] with strict thread safety
+ * and stale-callback isolation.
  */
 class SentinelVisionViewModel(application: Application) : AndroidViewModel(application) {
 
     private val cameraManager = SentinelCameraManager(application)
     private val faceAnalyzer = FaceLandmarkerAnalyzer(application)
+    private val engine = SequentialVerificationEngine()
+    private val engineLock = Any()
+
+    private val _verificationState = MutableStateFlow(engine.currentState())
+    val verificationState: StateFlow<VerificationUiState> = _verificationState.asStateFlow()
 
     private val _analysisResult = MutableStateFlow(VisionAnalysisResult())
     val analysisResult: StateFlow<VisionAnalysisResult> = _analysisResult.asStateFlow()
-
-    private val _isAnalyzing = MutableStateFlow(false)
-    val isAnalyzing: StateFlow<Boolean> = _isAnalyzing.asStateFlow()
 
     private val _isModelLoaded = MutableStateFlow(false)
     val isModelLoaded: StateFlow<Boolean> = _isModelLoaded.asStateFlow()
@@ -58,22 +69,33 @@ class SentinelVisionViewModel(application: Application) : AndroidViewModel(appli
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
     private var hasRequestedPermissionBefore = false
+    private var boundTransactionId: String = ""
+    private val cameraCallbackGate = CameraBindLifecycleGuard()
     @Volatile
     private var isBindingInProgress = false
+    private var tickerJob: Job? = null
 
     init {
-        refreshPermissionState(activity = null)
+        val initialPerm = CameraPermissionHandler.resolvePermissionState(
+            context = getApplication(),
+            activity = null,
+            hasRequestedBefore = false
+        )
+        _permissionState.value = initialPerm
+        synchronized(engineLock) {
+            engine.onPermissionChanged(initialPerm, System.currentTimeMillis())
+            _verificationState.value = engine.resetSession(System.currentTimeMillis())
+        }
+
         viewModelScope.launch {
             faceAnalyzer.latestResult.collect { result ->
-                if (_isAnalyzing.value || result.analysisStatus == AnalysisStatus.ERROR) {
-                    _analysisResult.value = result
-                }
+                onAnalyzerResult(result)
             }
         }
     }
 
     /**
-     * Checks current camera permission state, resolving permanent denial if applicable.
+     * Checks current camera permission state and updates Step 1 state machine.
      */
     fun refreshPermissionState(activity: Activity?) {
         val state = CameraPermissionHandler.resolvePermissionState(
@@ -82,216 +104,452 @@ class SentinelVisionViewModel(application: Application) : AndroidViewModel(appli
             hasRequestedBefore = hasRequestedPermissionBefore
         )
         _permissionState.value = state
-        if (state == CameraPermissionState.GRANTED &&
-            _analysisResult.value.analysisStatus == AnalysisStatus.PERMISSION_REQUIRED
-        ) {
-            _analysisResult.value = _analysisResult.value.copy(
-                analysisStatus = AnalysisStatus.IDLE,
-                errorMessage = null
-            )
+        synchronized(engineLock) {
+            _verificationState.value = engine.onPermissionChanged(state, System.currentTimeMillis())
         }
+        ensureTickerRunning()
     }
 
     /**
-     * Handles result from the Android runtime camera permission launcher.
+     * Handles the runtime camera permission prompt outcome.
      */
     fun onPermissionPromptResult(granted: Boolean, activity: Activity?) {
         hasRequestedPermissionBefore = true
-        if (granted) {
-            _permissionState.value = CameraPermissionState.GRANTED
-            _errorMessage.value = null
-            if (_analysisResult.value.analysisStatus == AnalysisStatus.PERMISSION_REQUIRED) {
-                _analysisResult.value = _analysisResult.value.copy(
-                    analysisStatus = AnalysisStatus.IDLE,
-                    errorMessage = null
-                )
-            }
+        val resolved = if (granted) {
+            CameraPermissionState.GRANTED
         } else {
-            _permissionState.value = CameraPermissionHandler.resolvePermissionState(
+            CameraPermissionHandler.resolvePermissionState(
                 context = getApplication(),
                 activity = activity,
                 hasRequestedBefore = true
             )
-            _analysisResult.value = VisionAnalysisResult(
-                timestampMs = System.currentTimeMillis(),
-                analysisStatus = AnalysisStatus.PERMISSION_REQUIRED
-            )
         }
+        _permissionState.value = resolved
+        if (granted) _errorMessage.value = null
+        synchronized(engineLock) {
+            _verificationState.value = engine.onPermissionChanged(resolved, System.currentTimeMillis())
+        }
+        ensureTickerRunning()
     }
 
     /**
-     * Initializes MediaPipe Face Landmarker asynchronously off the main thread.
+     * Loads the MediaPipe Face Landmarker model asynchronously on [Dispatchers.IO].
      */
     fun initializeModel() {
         if (_isModelLoaded.value) return
         viewModelScope.launch(Dispatchers.IO) {
-            _analysisResult.value = VisionAnalysisResult(
-                timestampMs = System.currentTimeMillis(),
-                analysisStatus = AnalysisStatus.INITIALIZING
-            )
             val success = faceAnalyzer.initialize()
             _isModelLoaded.value = success
-            if (success) {
-                _analysisResult.value = VisionAnalysisResult(
-                    timestampMs = System.currentTimeMillis(),
-                    analysisStatus = AnalysisStatus.IDLE
+            val now = System.currentTimeMillis()
+            synchronized(engineLock) {
+                _verificationState.value = engine.onModelLoadChanged(
+                    loaded = success,
+                    failed = !success,
+                    nowMs = now
                 )
-            } else {
-                val msg = faceAnalyzer.latestResult.value.errorMessage
+            }
+            if (!success) {
+                _errorMessage.value = faceAnalyzer.latestResult.value.errorMessage
                     ?: "Failed to initialize Face Landmarker model."
-                _errorMessage.value = msg
-                _analysisResult.value = VisionAnalysisResult(
-                    timestampMs = System.currentTimeMillis(),
-                    analysisStatus = AnalysisStatus.ERROR,
-                    errorMessage = msg
-                )
             }
         }
     }
 
     /**
-     * Binds CameraX preview + image analysis to [lifecycleOwner].
+     * Binds front-camera CameraX preview & frame analysis to [lifecycleOwner].
      */
     fun bindCamera(lifecycleOwner: LifecycleOwner, previewView: PreviewView) {
         if (_permissionState.value != CameraPermissionState.GRANTED) return
         if (_cameraUnavailableError.value != null) return
         if (_isCameraBound.value || isBindingInProgress) return
 
+        val snapshot = synchronized(engineLock) { engine.currentState() }
+        if (!CameraBindLifecycleGuard.isCameraDependentState(snapshot.state)) {
+            return
+        }
+
+        val attemptGeneration = cameraCallbackGate.beginAttempt()
+        val expectedSessionId = snapshot.sessionId
         isBindingInProgress = true
+
         cameraManager.startCamera(
             lifecycleOwner = lifecycleOwner,
             previewView = previewView,
             onFrame = { imageProxy -> onCameraFrame(imageProxy) },
             onCameraReady = { front ->
+                handleAsyncCameraReady(attemptGeneration, expectedSessionId, front)
+            },
+            onError = { throwable ->
+                handleAsyncCameraError(attemptGeneration, expectedSessionId, throwable)
+            }
+        )
+    }
+
+    internal fun handleAsyncCameraReady(
+        attemptGeneration: Long,
+        expectedSessionId: Long,
+        front: Boolean
+    ): Boolean {
+        val accepted = synchronized(engineLock) {
+            val cur = engine.currentState()
+            if (!cameraCallbackGate.shouldAcceptCallback(
+                    attemptGeneration = attemptGeneration,
+                    expectedSessionId = expectedSessionId,
+                    currentState = cur,
+                    permissionState = _permissionState.value
+                )
+            ) {
+                isBindingInProgress = false
+                _isCameraBound.value = false
+                false
+            } else {
                 isBindingInProgress = false
                 _isFrontCamera.value = front
                 _isCameraBound.value = true
                 _cameraUnavailableError.value = null
-            },
-            onError = { throwable ->
-                isBindingInProgress = false
-                handleCameraFailure(throwable)
+                _verificationState.value = engine.onCameraBound(System.currentTimeMillis())
+                true
             }
-        )
+        }
+        if (!accepted) {
+            // Delayed callback arrived after cancellation, release, or session completion: release camera safely
+            cameraManager.stopCamera()
+            return false
+        }
+        ensureTickerRunning()
+        return true
+    }
+
+    internal fun handleAsyncCameraError(
+        attemptGeneration: Long,
+        expectedSessionId: Long,
+        throwable: Throwable
+    ): Boolean {
+        val shouldReport = synchronized(engineLock) {
+            val cur = engine.currentState()
+            isBindingInProgress = false
+            cameraCallbackGate.shouldAcceptCallback(
+                attemptGeneration = attemptGeneration,
+                expectedSessionId = expectedSessionId,
+                currentState = cur,
+                permissionState = _permissionState.value
+            )
+        }
+        if (!shouldReport) return false
+        handleCameraFailure(throwable)
+        return true
     }
 
     private fun onCameraFrame(imageProxy: ImageProxy) {
-        if (!_isAnalyzing.value || !_isModelLoaded.value) return
-        faceAnalyzer.analyzeFrame(imageProxy)
+        val now = System.currentTimeMillis()
+        val currentSessionId: Long
+        val shouldRunLandmarker: Boolean
+
+        synchronized(engineLock) {
+            val updated = engine.onCameraStreamFrameReceived(now)
+            _verificationState.value = updated
+            currentSessionId = updated.sessionId
+            shouldRunLandmarker = _isModelLoaded.value && (
+                updated.state == VerificationState.FACE_DETECTION ||
+                    updated.state == VerificationState.EYE_BLINK ||
+                    updated.state == VerificationState.HEAD_MOVEMENT ||
+                    updated.state == VerificationState.MOUTH_MOVEMENT ||
+                    updated.state == VerificationState.FACIAL_SIGNAL_ANALYSIS
+                )
+        }
+
+        if (shouldRunLandmarker) {
+            faceAnalyzer.analyzeFrame(imageProxy, sessionId = currentSessionId)
+        }
+    }
+
+    private fun onAnalyzerResult(result: VisionAnalysisResult) {
+        if (result.analysisStatus == AnalysisStatus.ERROR) {
+            _analysisResult.value = result
+            return
+        }
+        val now = System.currentTimeMillis()
+        synchronized(engineLock) {
+            if (result.sessionId != engine.currentState().sessionId) {
+                return
+            }
+            _analysisResult.value = result
+            val next = engine.onVisionResult(
+                result = result,
+                nowMs = now,
+                frameSessionId = result.sessionId
+            )
+            _verificationState.value = next
+
+            if (next.state == VerificationState.VERIFICATION_SUMMARY) {
+                stopCameraStreamOnCompletion()
+            }
+        }
+    }
+
+    private fun stopCameraStreamOnCompletion() {
+        cameraCallbackGate.invalidatePending()
+        tickerJob?.cancel()
+        tickerJob = null
+        isBindingInProgress = false
+        _isCameraBound.value = false
+        faceAnalyzer.resetTemporalState()
+        cameraManager.stopCamera()
     }
 
     private fun handleCameraFailure(throwable: Throwable) {
         _isCameraBound.value = false
-        _isAnalyzing.value = false
         when (val err = VisionErrorHandler.handleError(throwable)) {
             is VisionError.CameraUnavailable -> {
                 _cameraUnavailableError.value = err.userMessage
-                _analysisResult.value = VisionAnalysisResult(
-                    timestampMs = System.currentTimeMillis(),
-                    analysisStatus = AnalysisStatus.CAMERA_UNAVAILABLE,
-                    errorMessage = err.userMessage
-                )
+                synchronized(engineLock) {
+                    _verificationState.value = engine.onCameraUnavailable()
+                }
             }
             is VisionError.PermissionDenied -> {
                 _permissionState.value = CameraPermissionState.DENIED_CAN_RETRY
                 _errorMessage.value = err.userMessage
-                _analysisResult.value = VisionAnalysisResult(
-                    timestampMs = System.currentTimeMillis(),
-                    analysisStatus = AnalysisStatus.PERMISSION_REQUIRED,
-                    errorMessage = err.userMessage
-                )
+                synchronized(engineLock) {
+                    _verificationState.value = engine.onPermissionChanged(
+                        CameraPermissionState.DENIED_CAN_RETRY,
+                        System.currentTimeMillis()
+                    )
+                }
             }
             else -> {
                 _cameraUnavailableError.value = err.userMessage
                 _errorMessage.value = err.userMessage
-                _analysisResult.value = VisionAnalysisResult(
-                    timestampMs = System.currentTimeMillis(),
-                    analysisStatus = AnalysisStatus.ERROR,
-                    errorMessage = err.userMessage
-                )
+                synchronized(engineLock) {
+                    _verificationState.value = engine.onCameraUnavailable()
+                }
             }
         }
     }
 
     /**
-     * Starts real-time MediaPipe Face Landmarker inference on camera frames.
+     * Retries the failed or active step cleanly, resetting temporal measurements.
      */
-    fun startAnalysis() {
-        if (_permissionState.value != CameraPermissionState.GRANTED) {
-            _analysisResult.value = VisionAnalysisResult(
-                timestampMs = System.currentTimeMillis(),
-                analysisStatus = AnalysisStatus.PERMISSION_REQUIRED
-            )
-            return
-        }
-        if (_cameraUnavailableError.value != null) return
-        if (!_isModelLoaded.value) {
-            _errorMessage.value = "Face Landmarker model is still loading."
-            return
-        }
-
-        faceAnalyzer.resetTemporalState()
+    fun retryCurrentOrFailedStep() {
+        _cameraUnavailableError.value = null
         _errorMessage.value = null
-        _isAnalyzing.value = true
-        _analysisResult.value = _analysisResult.value.copy(
-            analysisStatus = AnalysisStatus.ANALYZING,
-            errorMessage = null
-        )
+        faceAnalyzer.resetTemporalState()
+        _analysisResult.value = VisionAnalysisResult(timestampMs = System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        var restartedCameraInit = false
+        synchronized(engineLock) {
+            val retried = engine.retryFailedOrCurrentStep(now)
+            _verificationState.value = if (
+                retried.currentStep == VerificationStep.CAMERA_INIT && _isModelLoaded.value
+            ) {
+                engine.onModelLoadChanged(
+                    loaded = true,
+                    failed = false,
+                    nowMs = now
+                )
+            } else {
+                retried
+            }
+            restartedCameraInit =
+                _verificationState.value.currentStep == VerificationStep.CAMERA_INIT
+        }
+        if (restartedCameraInit) {
+            cameraCallbackGate.invalidatePending()
+            isBindingInProgress = false
+            _isCameraBound.value = false
+            cameraManager.stopCamera()
+            if (!_isModelLoaded.value) {
+                initializeModel()
+            }
+        }
+        ensureTickerRunning()
     }
 
     /**
-     * Pauses live inference while preserving camera preview binding.
+     * Restarts the full 7-step sequential verification from Step 1.
      */
-    fun stopAnalysis() {
-        _isAnalyzing.value = false
+    fun restartVerification() {
+        cameraCallbackGate.invalidatePending()
+        _cameraUnavailableError.value = null
+        _errorMessage.value = null
+        isBindingInProgress = false
+        _isCameraBound.value = false
         faceAnalyzer.resetTemporalState()
+        cameraManager.stopCamera()
+        _analysisResult.value = VisionAnalysisResult(timestampMs = System.currentTimeMillis())
+
+        val now = System.currentTimeMillis()
+        synchronized(engineLock) {
+            _verificationState.value = engine.resetSession(now)
+            if (_isModelLoaded.value) {
+                _verificationState.value = engine.onModelLoadChanged(
+                    loaded = true,
+                    failed = false,
+                    nowMs = now
+                )
+            }
+        }
+        ensureTickerRunning()
+    }
+
+    /**
+     * Releases camera resources cleanly on lifecycle stop or mode switch.
+     * Marks active steps 2-6 interrupted so stale callbacks never advance on resume.
+     */
+    fun releaseCamera(markInterrupted: Boolean = true) {
+        cameraCallbackGate.invalidatePending()
+        tickerJob?.cancel()
+        tickerJob = null
+        isBindingInProgress = false
+        _isCameraBound.value = false
+        faceAnalyzer.resetTemporalState()
+        cameraManager.stopCamera()
         _analysisResult.value = VisionAnalysisResult(
             timestampMs = System.currentTimeMillis(),
             analysisStatus = AnalysisStatus.PAUSED
         )
-    }
-
-    /**
-     * Unbinds camera cleanly when leaving Real Vision Mode or stopping lifecycle.
-     */
-    fun releaseCamera() {
-        isBindingInProgress = false
-        _isAnalyzing.value = false
-        _isCameraBound.value = false
-        faceAnalyzer.resetTemporalState()
-        cameraManager.stopCamera()
-        if (_cameraUnavailableError.value == null &&
-            _permissionState.value == CameraPermissionState.GRANTED
-        ) {
-            _analysisResult.value = VisionAnalysisResult(
-                timestampMs = System.currentTimeMillis(),
-                analysisStatus = AnalysisStatus.PAUSED
-            )
+        if (markInterrupted) {
+            synchronized(engineLock) {
+                _verificationState.value = engine.onCameraInterrupted()
+            }
         }
     }
 
     /**
-     * Allows retrying camera detection if emulator virtual camera was toggled on.
+     * Binds this vision session to a SecureMFA [transactionId]. Switching to a new
+     * transaction ID automatically starts a clean verification session so previous
+     * session state cannot leak across transactions.
      */
-    fun retryCameraSetup() {
-        _cameraUnavailableError.value = null
-        _errorMessage.value = null
-        _analysisResult.value = VisionAnalysisResult(
-            timestampMs = System.currentTimeMillis(),
-            analysisStatus = AnalysisStatus.IDLE
-        )
+    fun bindTransaction(transactionId: String) {
+        if (transactionId.isBlank()) return
+        val curState = _verificationState.value.state
+        val needsReset = transactionId != boundTransactionId ||
+            curState == VerificationState.FAILED ||
+            curState == VerificationState.MFA_CONTINUATION
+        if (!needsReset) return
+        boundTransactionId = transactionId
+        restartVerification()
     }
 
     /**
-     * Clears the transient error snackbar.
+     * Confirms Step 7 completed and emits a structured [SentinelVerificationResult]
+     * bound to the active transaction ONLY if all checks passed.
      */
+    fun confirmContinueToMfa(onAllowed: (SentinelVerificationResult) -> Unit) {
+        val now = System.currentTimeMillis()
+        val result: SentinelVerificationResult? = synchronized(engineLock) {
+            val next = engine.proceedToMfaContinuation()
+            _verificationState.value = next
+            if (next.state == VerificationState.MFA_CONTINUATION && boundTransactionId.isNotBlank()) {
+                engine.buildVerificationResult(
+                    transactionId = boundTransactionId,
+                    nowMs = now
+                )
+            } else {
+                null
+            }
+        }
+        if (result != null) {
+            releaseCamera(markInterrupted = false)
+            onAllowed(result)
+        }
+    }
+
+    /**
+     * Emits a failed [SentinelVerificationResult] when verification cannot proceed so the
+     * SecureMFA policy engine can record the failure, block unsafe progression, or offer recovery.
+     */
+    fun submitFailureResult(onResult: (SentinelVerificationResult) -> Unit) {
+        val now = System.currentTimeMillis()
+        val txId = boundTransactionId.ifBlank { return }
+        val result = synchronized(engineLock) {
+            val built = engine.buildVerificationResult(transactionId = txId, nowMs = now)
+            val fallbackReason = if (built.failureReason != VerificationFailureReason.NONE) {
+                built.failureReason
+            } else if (_cameraUnavailableError.value != null) {
+                VerificationFailureReason.CAMERA_UNAVAILABLE
+            } else {
+                VerificationFailureReason.STEP_TIMEOUT
+            }
+            built.copy(passed = false, failureReason = fallbackReason)
+        }
+        releaseCamera(markInterrupted = false)
+        onResult(result)
+    }
+
     fun clearError() {
         _errorMessage.value = null
     }
 
+    private fun ensureTickerRunning() {
+        if (tickerJob?.isActive == true) return
+        tickerJob = viewModelScope.launch {
+            while (true) {
+                delay(250L)
+                val next = synchronized(engineLock) {
+                    val updated = engine.onTick(System.currentTimeMillis())
+                    _verificationState.value = updated
+                    updated
+                }
+                if (next.state == VerificationState.FAILED ||
+                    next.state == VerificationState.VERIFICATION_SUMMARY ||
+                    next.state == VerificationState.MFA_CONTINUATION
+                ) {
+                    break
+                }
+            }
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
+        cameraCallbackGate.invalidatePending()
+        tickerJob?.cancel()
         cameraManager.shutdown()
         faceAnalyzer.close()
+    }
+}
+
+/**
+ * Thread-safe generation gate preventing delayed async CameraX callbacks from marking
+ * the camera as bound or mutating state after cancellation, release, session reset,
+ * or completion of camera-dependent steps.
+ */
+internal class CameraBindLifecycleGuard {
+    private val lock = Any()
+    private var generation: Long = 0L
+
+    fun beginAttempt(): Long = synchronized(lock) {
+        ++generation
+    }
+
+    fun invalidatePending(): Long = synchronized(lock) {
+        ++generation
+    }
+
+    fun shouldAcceptCallback(
+        attemptGeneration: Long,
+        expectedSessionId: Long,
+        currentState: VerificationUiState,
+        permissionState: CameraPermissionState
+    ): Boolean = synchronized(lock) {
+        if (attemptGeneration != generation) return false
+        if (currentState.sessionId != expectedSessionId) return false
+        if (permissionState != CameraPermissionState.GRANTED) return false
+        isCameraDependentState(currentState.state)
+    }
+
+    companion object {
+        fun isCameraDependentState(state: VerificationState): Boolean = when (state) {
+            VerificationState.CAMERA_INITIALIZING,
+            VerificationState.FACE_DETECTION,
+            VerificationState.EYE_BLINK,
+            VerificationState.HEAD_MOVEMENT,
+            VerificationState.MOUTH_MOVEMENT,
+            VerificationState.FACIAL_SIGNAL_ANALYSIS -> true
+            VerificationState.CAMERA_PERMISSION,
+            VerificationState.VERIFICATION_SUMMARY,
+            VerificationState.MFA_CONTINUATION,
+            VerificationState.FAILED -> false
+        }
     }
 }

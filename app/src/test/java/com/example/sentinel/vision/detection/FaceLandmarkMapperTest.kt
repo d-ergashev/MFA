@@ -85,12 +85,11 @@ class FaceLandmarkMapperTest {
 
     @Test
     fun `head pose uses transformation matrix when provided`() {
-        // Identity column-major 4x4 matrix rotated right by ~30 deg around Y:
-        // col2 = [sin(30)=0.5, 0, cos(30)=0.866, 0]
+        // Identity column-major 4x4 matrix where camera fzX = -0.5f -> negated user-facing yaw = +30 deg (RIGHT)
         val matrix = floatArrayOf(
-            0.866f, 0f, -0.5f, 0f,
+            0.866f, 0f, 0.5f, 0f,
             0f, 1f, 0f, 0f,
-            0.5f, 0f, 0.866f, 0f,
+            -0.5f, 0f, 0.866f, 0f,
             0f, 0f, 0f, 1f
         )
 
@@ -104,16 +103,16 @@ class FaceLandmarkMapperTest {
     @Test
     fun `head pose falls back to landmark geometry when matrix is null`() {
         val landmarks = blankLandmarks()
-        landmarks[234] = NormalizedLandmark(0.2f, 0.5f, 0f) // left tragion
-        landmarks[454] = NormalizedLandmark(0.8f, 0.5f, 0f) // right tragion
+        landmarks[234] = NormalizedLandmark(0.2f, 0.5f, 0f) // viewer-left / user-right tragion
+        landmarks[454] = NormalizedLandmark(0.8f, 0.5f, 0f) // viewer-right / user-left tragion
         landmarks[10] = NormalizedLandmark(0.5f, 0.2f, 0f)  // forehead
         landmarks[152] = NormalizedLandmark(0.5f, 0.8f, 0f) // chin
-        landmarks[1] = NormalizedLandmark(0.32f, 0.5f, 0f)  // nose shifted left
+        landmarks[1] = NormalizedLandmark(0.68f, 0.5f, 0f)  // nose toward x=1.0 -> user turned LEFT
 
         val result = FaceLandmarkMapper.estimateHeadPose(landmarks, null)
 
         assertEquals(HeadPoseSource.LANDMARK_GEOMETRY, result.source)
-        assertTrue(result.yawDegrees < -15f)
+        assertTrue(result.yawDegrees < -11f)
         assertEquals(HeadDirection.LEFT, result.direction)
     }
 }

@@ -1,6 +1,7 @@
 package com.example
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import com.example.ui.theme.MyApplicationTheme
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
@@ -21,8 +22,17 @@ class GreetingScreenshotTest {
 
   @Test
   fun greeting_screenshot() {
-    composeTestRule.setContent { MyApplicationTheme { Greeting("Robolectric") } }
+    composeTestRule.setContent {
+      MyApplicationTheme {
+        MfaLoginScreen(viewModel = MfaViewModel())
+      }
+    }
 
-    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/greeting.png")
+    composeTestRule.onNodeWithTag("email_input").assertExists()
+    composeTestRule.onNodeWithTag("password_input").assertExists()
+    composeTestRule.onNodeWithTag("pin_input").assertExists()
+    composeTestRule.onNodeWithTag("login_button").assertExists()
+    composeTestRule.onNodeWithTag("sentinel_demo_showcase_button").assertExists()
+    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/mfa_login.png")
   }
 }

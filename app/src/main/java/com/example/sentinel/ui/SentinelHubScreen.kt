@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.sentinel.authentication.AuthenticationTransaction
+import com.example.sentinel.authentication.SentinelVerificationResult
+import com.example.sentinel.authentication.UnifiedJourneyStage
 import com.example.sentinel.demo.SentinelDemoScreen
 import com.example.sentinel.demo.SentinelDemoViewModel
 import com.example.sentinel.vision.ui.SentinelVisionScreen
@@ -58,18 +62,33 @@ enum class SentinelMode {
 }
 
 /**
- * Host container for SENTINEL X providing navigation back to Traditional MFA
- * and a clean mode switcher between Real Vision Mode and Presentation Demo Mode.
+ * Host container for SENTINEL X within the unified SecureMFA authentication pipeline.
+ *
+ * When [isShowcaseOnly] is true (`AuthState.DemoShowcase`), only isolated simulated demo
+ * scenarios are shown with zero access to real transactions or authorization.
+ * Otherwise, binds Real Vision checks directly to [activeTransaction] and returns structured
+ * [SentinelVerificationResult] objects to SecureMFA without routing back to Login.
  */
 @Composable
 fun SentinelHubScreen(
-    onExitToLogin: () -> Unit,
-    onFallbackToTraditionalMfa: () -> Unit,
+    activeTransaction: AuthenticationTransaction?,
+    onSentinelResult: (SentinelVerificationResult) -> Unit,
+    onCancelAuthentication: () -> Unit,
+    isShowcaseOnly: Boolean = false,
     modifier: Modifier = Modifier,
     visionViewModel: SentinelVisionViewModel = viewModel(),
     demoViewModel: SentinelDemoViewModel = viewModel()
 ) {
-    var activeMode by rememberSaveable { mutableStateOf(SentinelMode.REAL_VISION) }
+    var activeMode by rememberSaveable(isShowcaseOnly) {
+        mutableStateOf(if (isShowcaseOnly) SentinelMode.PRESENTATION_DEMO else SentinelMode.REAL_VISION)
+    }
+
+    LaunchedEffect(activeTransaction?.transactionId, isShowcaseOnly) {
+        val txId = activeTransaction?.transactionId
+        if (!isShowcaseOnly && !txId.isNullOrBlank()) {
+            visionViewModel.bindTransaction(txId)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -85,9 +104,9 @@ fun SentinelHubScreen(
         ) {
             IconButton(
                 onClick = {
-                    visionViewModel.releaseCamera()
+                    visionViewModel.releaseCamera(markInterrupted = false)
                     demoViewModel.pausePlayback()
-                    onExitToLogin()
+                    onCancelAuthentication()
                 },
                 modifier = Modifier.testTag("sentinel_back_button")
             ) {
@@ -111,43 +130,76 @@ fun SentinelHubScreen(
             Spacer(modifier = Modifier.width(48.dp))
         }
 
-        // Real Mode vs Presentation Demo Mode Switcher
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberTertiary.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            ModeTabButton(
-                label = stringResource(R.string.sentinel_mode_real),
-                selected = activeMode == SentinelMode.REAL_VISION,
-                accentColor = CyberPrimary,
-                testTag = "mode_tab_real",
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    if (activeMode != SentinelMode.REAL_VISION) {
-                        demoViewModel.pausePlayback()
-                        activeMode = SentinelMode.REAL_VISION
-                    }
-                }
+        if (!isShowcaseOnly) {
+            UnifiedAuthJourneyBar(
+                currentStage = UnifiedJourneyStage.SENTINEL_X,
+                transaction = activeTransaction,
+                onCancel = {
+                    visionViewModel.releaseCamera(markInterrupted = false)
+                    demoViewModel.pausePlayback()
+                    onCancelAuthentication()
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
-            ModeTabButton(
-                label = stringResource(R.string.sentinel_mode_demo),
-                selected = activeMode == SentinelMode.PRESENTATION_DEMO,
-                accentColor = CyberTertiary,
-                testTag = "mode_tab_demo",
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    if (activeMode != SentinelMode.PRESENTATION_DEMO) {
-                        visionViewModel.releaseCamera()
-                        activeMode = SentinelMode.PRESENTATION_DEMO
+
+            // Real Mode vs Presentation Demo Mode Switcher
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(CyberSurface)
+                    .border(1.dp, CyberTertiary.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ModeTabButton(
+                    label = stringResource(R.string.sentinel_mode_real),
+                    selected = activeMode == SentinelMode.REAL_VISION,
+                    accentColor = CyberPrimary,
+                    testTag = "mode_tab_real",
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (activeMode != SentinelMode.REAL_VISION) {
+                            demoViewModel.pausePlayback()
+                            activeMode = SentinelMode.REAL_VISION
+                        }
                     }
-                }
-            )
+                )
+                ModeTabButton(
+                    label = stringResource(R.string.sentinel_mode_demo),
+                    selected = activeMode == SentinelMode.PRESENTATION_DEMO,
+                    accentColor = CyberTertiary,
+                    testTag = "mode_tab_demo",
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        if (activeMode != SentinelMode.PRESENTATION_DEMO) {
+                            visionViewModel.releaseCamera(markInterrupted = false)
+                            activeMode = SentinelMode.PRESENTATION_DEMO
+                        }
+                    }
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(CyberTertiary.copy(alpha = 0.14f))
+                    .border(1.dp, CyberTertiary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 10.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.auth_demo_showcase_badge),
+                    color = CyberTertiary,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         // Render active mode with strict isolation
@@ -155,12 +207,16 @@ fun SentinelHubScreen(
             SentinelMode.REAL_VISION -> {
                 SentinelVisionScreen(
                     viewModel = visionViewModel,
-                    onFallbackToTraditionalMfa = {
-                        visionViewModel.releaseCamera()
-                        onFallbackToTraditionalMfa()
+                    onSentinelResultReady = { result ->
+                        visionViewModel.releaseCamera(markInterrupted = false)
+                        onSentinelResult(result)
+                    },
+                    onCancelAuthentication = {
+                        visionViewModel.releaseCamera(markInterrupted = false)
+                        onCancelAuthentication()
                     },
                     onSwitchToDemoMode = {
-                        visionViewModel.releaseCamera()
+                        visionViewModel.releaseCamera(markInterrupted = false)
                         activeMode = SentinelMode.PRESENTATION_DEMO
                     },
                     modifier = Modifier.weight(1f)
@@ -169,10 +225,15 @@ fun SentinelHubScreen(
             SentinelMode.PRESENTATION_DEMO -> {
                 SentinelDemoScreen(
                     viewModel = demoViewModel,
-                    onFallbackToTraditionalMfa = {
+                    onExitDemoShowcase = {
                         demoViewModel.pausePlayback()
-                        onFallbackToTraditionalMfa()
+                        if (isShowcaseOnly) {
+                            onCancelAuthentication()
+                        } else {
+                            activeMode = SentinelMode.REAL_VISION
+                        }
                     },
+                    isStandaloneShowcase = isShowcaseOnly,
                     modifier = Modifier.weight(1f)
                 )
             }

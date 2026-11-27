@@ -52,6 +52,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sentinel.authentication.MfaFactor
+import com.example.sentinel.authentication.UnifiedJourneyStage
+import com.example.sentinel.ui.MfaPolicyContextBanner
+import com.example.sentinel.ui.UnifiedAuthJourneyBar
 import com.example.ui.theme.CyberBg
 import com.example.ui.theme.CyberError
 import com.example.ui.theme.CyberPrimary
@@ -70,6 +74,7 @@ fun MfaOtpScreen(
     val otpCode by viewModel.otpInputCode.collectAsState()
     val notificationMsg by viewModel.notificationMessage.collectAsState()
     val errorMsg by viewModel.otpError.collectAsState()
+    val activeTransaction by viewModel.activeTransaction.collectAsState()
 
     Box(
         modifier = modifier
@@ -85,7 +90,7 @@ fun MfaOtpScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             
-            // Top App Bar with back button
+            // Top App Bar with back/cancel button
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -93,7 +98,7 @@ fun MfaOtpScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = { viewModel.logout() },
+                    onClick = { viewModel.cancelAuthentication() },
                     modifier = Modifier.testTag("otp_back_button")
                 ) {
                     Icon(
@@ -119,7 +124,20 @@ fun MfaOtpScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            UnifiedAuthJourneyBar(
+                currentStage = UnifiedJourneyStage.MFA_FACTORS,
+                transaction = activeTransaction,
+                onCancel = { viewModel.cancelAuthentication() }
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            MfaPolicyContextBanner(
+                transaction = activeTransaction,
+                currentFactor = MfaFactor.OTP
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = "Qadam 2: SMS Tasdiqlash",

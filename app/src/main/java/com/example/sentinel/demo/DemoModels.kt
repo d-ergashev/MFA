@@ -1,26 +1,28 @@
 package com.example.sentinel.demo
 
 import androidx.annotation.StringRes
+import com.example.sentinel.vision.verification.StepUiStatus
+import com.example.sentinel.vision.verification.VerificationStep
 
 /**
  * Deterministic presentation/demo scenarios for SENTINEL X Presentation Mode.
  *
- * All outcomes and telemetry produced in Demo Mode are strictly synthetic and
- * completely isolated from real CameraX + MediaPipe vision inference.
+ * Mirrors the 7-step sequential workflow while keeping all data and outcomes
+ * strictly synthetic and isolated from Real Vision Mode.
  */
 enum class DemoScenarioType {
-    /** Simulates a complete successful live-challenge walkthrough. */
+    /** All 7 simulated steps pass sequentially. */
     SUCCESS,
-    /** Simulates a challenge timeout / failed verification. */
+    /** Step 4 (Head Movement) fails on timeout and blocks progression. */
     FAILURE,
-    /** Simulates a static photo/replay spoofing attempt blocked by liveness checks. */
+    /** Basic liveness check (Eye Blink) fails/inconclusive without claiming perfect spoof detection. */
     SPOOFING_ATTEMPT,
-    /** Simulates SENTINEL X denial followed by safe recovery to Traditional MFA. */
+    /** Step 3 hits RETRY and then recovers cleanly through all remaining steps to PASS. */
     RECOVERY
 }
 
 /**
- * Status of an individual step in the simulated security event timeline.
+ * Status of an individual entry in the simulated security event timeline.
  */
 enum class DemoStepStatus {
     INFO,
@@ -38,14 +40,12 @@ enum class DemoOutcome {
     AUTHENTICATED_SIMULATED,
     DENIED_SIMULATED,
     SPOOFING_BLOCKED_SIMULATED,
-    RECOVERY_READY_SIMULATED
+    RECOVERY_COMPLETED_SIMULATED
 }
 
 /**
- * A single chronological entry in the simulated security event timeline.
- *
- * Every timeline event carries [isSimulated] = true and is visibly labeled
- * `[DEMO / SIMULATED]` in the UI.
+ * Chronological event entry in the simulated security event timeline.
+ * Every entry carries [isSimulated] = true and is labeled `[DEMO / SIMULATED]`.
  */
 data class DemoTimelineEvent(
     val id: String,
@@ -56,15 +56,18 @@ data class DemoTimelineEvent(
 )
 
 /**
- * Represents one scripted step in a deterministic demo scenario.
+ * Represents one scripted step in a deterministic sequential demo scenario.
  */
 data class DemoScriptStep(
     val relativeTimeLabel: String,
+    val activeStep: VerificationStep,
+    val activeStepStatus: StepUiStatus,
+    val stepResults: Map<VerificationStep, StepUiStatus>,
     @StringRes val messageRes: Int,
+    @StringRes val activeChallengeRes: Int?,
     val status: DemoStepStatus,
     val faceDetected: Boolean,
     val livenessScore: Float,
-    @StringRes val activeChallengeRes: Int?,
     val blinkScore: Float,
     val mouthScore: Float,
     val yawDegrees: Float,
@@ -78,6 +81,10 @@ data class DemoSimulationState(
     val selectedScenario: DemoScenarioType? = null,
     val isRunning: Boolean = false,
     val isCompleted: Boolean = false,
+    val currentStep: VerificationStep = VerificationStep.CAMERA_INIT,
+    val currentStepStatus: StepUiStatus = StepUiStatus.WAITING,
+    val stepResults: Map<VerificationStep, StepUiStatus> =
+        VerificationStep.entries.associateWith { StepUiStatus.WAITING },
     val progressFraction: Float = 0f,
     val simulatedFaceDetected: Boolean = false,
     val simulatedLivenessScore: Float = 0f,
@@ -87,5 +94,7 @@ data class DemoSimulationState(
     val simulatedYawDegrees: Float = 0f,
     val outcome: DemoOutcome = DemoOutcome.IDLE,
     val timelineEvents: List<DemoTimelineEvent> = emptyList(),
-    val showMfaFallbackAction: Boolean = false
+    val canContinueToMfa: Boolean = false,
+    val showMfaFallbackAction: Boolean = false,
+    val isSimulated: Boolean = true
 )

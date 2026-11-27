@@ -134,6 +134,8 @@ data class VisionAnalysisResult(
     val processingTimeMs: Long = 0L,
     /** Current analysis pipeline status. */
     val analysisStatus: AnalysisStatus = AnalysisStatus.IDLE,
+    /** Verification session ID associated with the frame that produced this result. */
+    val sessionId: Long = 0L,
     /** Error message if analysis failed. */
     val errorMessage: String? = null
 )

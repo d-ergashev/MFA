@@ -39,7 +39,7 @@ class FaceLandmarkerAnalyzer(
     companion object {
         private const val TAG = "FaceLandmarkerAnalyzer"
         private const val MODEL_ASSET = "face_landmarker.task"
-        private const val NUM_FACES = 1
+        private const val NUM_FACES = 2
         private const val MIN_CONFIDENCE = 0.5f
     }
 
@@ -47,7 +47,8 @@ class FaceLandmarkerAnalyzer(
         val startNanos: Long,
         val width: Int,
         val height: Int,
-        val generation: Long
+        val generation: Long,
+        val sessionId: Long
     )
 
     private var faceLandmarker: FaceLandmarker? = null
@@ -120,7 +121,7 @@ class FaceLandmarkerAnalyzer(
      *
      * Callers are responsible for closing [imageProxy] in a `finally` block.
      */
-    fun analyzeFrame(imageProxy: ImageProxy) {
+    fun analyzeFrame(imageProxy: ImageProxy, sessionId: Long = 0L) {
         if (isClosed || !isInitialized) return
 
         try {
@@ -146,7 +147,8 @@ class FaceLandmarkerAnalyzer(
                     startNanos = System.nanoTime(),
                     width = uprightBitmap.width,
                     height = uprightBitmap.height,
-                    generation = sessionGeneration
+                    generation = sessionGeneration,
+                    sessionId = sessionId
                 )
 
                 landmarker.detectAsync(mpImage, frameTimestampMs)
@@ -202,7 +204,8 @@ class FaceLandmarkerAnalyzer(
             timestampMs = System.currentTimeMillis(),
             processingTimeMs = elapsedMs,
             frameWidth = frameWidth,
-            frameHeight = frameHeight
+            frameHeight = frameHeight,
+            sessionId = meta.sessionId
         )
         _latestResult.value = frameProcessor.process(rawVision)
     }
@@ -244,7 +247,8 @@ class FaceLandmarkerAnalyzer(
         timestampMs: Long,
         processingTimeMs: Long,
         frameWidth: Int,
-        frameHeight: Int
+        frameHeight: Int,
+        sessionId: Long
     ): VisionAnalysisResult {
         val faceCount = result.faceLandmarks().size
 
@@ -257,7 +261,8 @@ class FaceLandmarkerAnalyzer(
                 frameWidth = frameWidth,
                 frameHeight = frameHeight,
                 processingTimeMs = processingTimeMs,
-                analysisStatus = AnalysisStatus.ANALYZING
+                analysisStatus = AnalysisStatus.ANALYZING,
+                sessionId = sessionId
             )
         }
 
@@ -306,7 +311,8 @@ class FaceLandmarkerAnalyzer(
             frameWidth = frameWidth,
             frameHeight = frameHeight,
             processingTimeMs = processingTimeMs,
-            analysisStatus = AnalysisStatus.ANALYZING
+            analysisStatus = AnalysisStatus.ANALYZING,
+            sessionId = sessionId
         )
     }
 }

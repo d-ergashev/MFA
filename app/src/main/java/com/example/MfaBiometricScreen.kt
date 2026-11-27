@@ -66,6 +66,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.example.sentinel.authentication.MfaFactor
+import com.example.sentinel.authentication.UnifiedJourneyStage
+import com.example.sentinel.ui.MfaPolicyContextBanner
+import com.example.sentinel.ui.UnifiedAuthJourneyBar
 import com.example.ui.theme.CyberBg
 import com.example.ui.theme.CyberPrimary
 import com.example.ui.theme.CyberSecondary
@@ -85,6 +89,7 @@ fun MfaBiometricScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val activeTransaction by viewModel.activeTransaction.collectAsState()
     var isScanningLocally by remember { mutableStateOf(false) }
     var systemPromptAvailable by remember { mutableStateOf(false) }
 
@@ -192,6 +197,21 @@ fun MfaBiometricScreen(
             verticalArrangement = Arrangement.Center
         ) {
             
+            UnifiedAuthJourneyBar(
+                currentStage = UnifiedJourneyStage.MFA_FACTORS,
+                transaction = activeTransaction,
+                onCancel = { viewModel.cancelAuthentication() }
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            MfaPolicyContextBanner(
+                transaction = activeTransaction,
+                currentFactor = MfaFactor.BIOMETRIC
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             // Header Indicator Step
             Text(
                 text = "MFA BOSQICHI: 1 / 3",

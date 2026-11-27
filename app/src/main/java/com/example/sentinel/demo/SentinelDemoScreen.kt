@@ -24,7 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Security
@@ -36,7 +39,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +58,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.sentinel.vision.verification.StepUiStatus
+import com.example.sentinel.vision.verification.VerificationStep
 import com.example.ui.theme.CyberBg
 import com.example.ui.theme.CyberError
 import com.example.ui.theme.CyberPrimary
@@ -70,15 +74,15 @@ import java.util.Locale
 /**
  * SENTINEL X Presentation / Demo Mode screen.
  *
- * Plays deterministic scripted scenarios (Success, Failure, Spoofing Attempt,
- * MFA Recovery) with a simulated security dashboard and event timeline.
- * Every metric and outcome is visibly labeled DEMO / SIMULATED and never mixes
- * with real CameraX + MediaPipe vision inference.
+ * Demonstrates the same 7-step sequential biometric verification workflow
+ * deterministically across four scenarios (SUCCESS, FAILURE, SPOOFING_ATTEMPT,
+ * RECOVERY) with every step, metric, and outcome explicitly marked DEMO / SIMULATED.
  */
 @Composable
 fun SentinelDemoScreen(
     viewModel: SentinelDemoViewModel,
-    onFallbackToTraditionalMfa: () -> Unit,
+    onExitDemoShowcase: () -> Unit,
+    isStandaloneShowcase: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()
@@ -159,7 +163,7 @@ fun SentinelDemoScreen(
             title = stringResource(R.string.sentinel_demo_scenario_failure_title),
             description = stringResource(R.string.sentinel_demo_scenario_failure_desc),
             selected = state.selectedScenario == DemoScenarioType.FAILURE,
-            accentColor = CyberTertiary,
+            accentColor = CyberError,
             tag = "demo_scenario_failure",
             onClick = { viewModel.runScenario(DemoScenarioType.FAILURE) }
         )
@@ -168,7 +172,7 @@ fun SentinelDemoScreen(
             title = stringResource(R.string.sentinel_demo_scenario_spoof_title),
             description = stringResource(R.string.sentinel_demo_scenario_spoof_desc),
             selected = state.selectedScenario == DemoScenarioType.SPOOFING_ATTEMPT,
-            accentColor = CyberError,
+            accentColor = CyberTertiary,
             tag = "demo_scenario_spoof",
             onClick = { viewModel.runScenario(DemoScenarioType.SPOOFING_ATTEMPT) }
         )
@@ -184,7 +188,7 @@ fun SentinelDemoScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Simulated Security Dashboard Card
+        // Simulated Sequential Checklist + Dashboard Card
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -217,24 +221,45 @@ fun SentinelDemoScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                // Liveness Score Gauge
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.sentinel_step_counter,
+                            state.currentStep.stepNumber,
+                            VerificationStep.entries.size
+                        ),
+                        color = CyberPrimary,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
+                    )
+                    DemoStatusPill(status = state.currentStepStatus)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Liveness Score Gauge (SIMULATED)
                 val gaugeColor = when (state.outcome) {
-                    DemoOutcome.AUTHENTICATED_SIMULATED -> CyberSecondary
+                    DemoOutcome.AUTHENTICATED_SIMULATED,
+                    DemoOutcome.RECOVERY_COMPLETED_SIMULATED -> CyberSecondary
                     DemoOutcome.SPOOFING_BLOCKED_SIMULATED,
-                    DemoOutcome.DENIED_SIMULATED,
-                    DemoOutcome.RECOVERY_READY_SIMULATED -> CyberError
+                    DemoOutcome.DENIED_SIMULATED -> CyberError
                     DemoOutcome.RUNNING -> CyberPrimary
                     DemoOutcome.IDLE -> CyberTextSecondary
                 }
 
                 Box(
-                    modifier = Modifier.size(136.dp),
+                    modifier = Modifier.size(128.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 11.dp.toPx()
+                        val strokePx = 10.dp.toPx()
                         drawArc(
                             color = Color.White.copy(alpha = 0.08f),
                             startAngle = -90f,
@@ -256,7 +281,7 @@ fun SentinelDemoScreen(
                             color = gaugeColor,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 26.sp
+                            fontSize = 24.sp
                         )
                         Text(
                             text = stringResource(R.string.sentinel_demo_liveness_label),
@@ -277,7 +302,7 @@ fun SentinelDemoScreen(
                     DemoOutcome.AUTHENTICATED_SIMULATED -> R.string.sentinel_demo_outcome_auth
                     DemoOutcome.DENIED_SIMULATED -> R.string.sentinel_demo_outcome_denied
                     DemoOutcome.SPOOFING_BLOCKED_SIMULATED -> R.string.sentinel_demo_outcome_spoof
-                    DemoOutcome.RECOVERY_READY_SIMULATED -> R.string.sentinel_demo_outcome_recovery
+                    DemoOutcome.RECOVERY_COMPLETED_SIMULATED -> R.string.sentinel_demo_outcome_recovery
                 }
                 Box(
                     modifier = Modifier
@@ -298,7 +323,118 @@ fun SentinelDemoScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Simulated Integrated SecureMFA + SENTINEL X Pipeline Preview
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CyberBg.copy(alpha = 0.7f))
+                        .border(1.dp, CyberTertiary.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                        .padding(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.sentinel_demo_pipeline_title),
+                        color = CyberTertiary,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val credsPass = state.selectedScenario != null
+                    val visionPass = state.stepResults[VerificationStep.VERIFICATION_SUMMARY] == StepUiStatus.PASS
+                    val outcomePass = state.outcome == DemoOutcome.AUTHENTICATED_SIMULATED ||
+                        state.outcome == DemoOutcome.RECOVERY_COMPLETED_SIMULATED
+                    val outcomeBlocked = state.outcome == DemoOutcome.DENIED_SIMULATED ||
+                        state.outcome == DemoOutcome.SPOOFING_BLOCKED_SIMULATED
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sentinel_demo_stage_creds),
+                            color = if (credsPass) CyberSecondary else CyberTextSecondary,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 8.sp
+                        )
+                        Text(
+                            text = stringResource(R.string.sentinel_demo_stage_sentinel),
+                            color = when {
+                                visionPass -> CyberSecondary
+                                outcomeBlocked -> CyberError
+                                state.isRunning -> CyberPrimary
+                                else -> CyberTextSecondary
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 8.sp
+                        )
+                        Text(
+                            text = stringResource(R.string.sentinel_demo_stage_policy),
+                            color = when {
+                                outcomePass -> CyberSecondary
+                                outcomeBlocked -> CyberError
+                                else -> CyberTextSecondary
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 8.sp
+                        )
+                        Text(
+                            text = stringResource(R.string.sentinel_demo_stage_result),
+                            color = when {
+                                outcomePass -> CyberSecondary
+                                outcomeBlocked -> CyberError
+                                else -> CyberTextSecondary
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 8.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // 7-Step Sequential Simulated Checklist
+                VerificationStep.entries.forEach { step ->
+                    val stepStatus = state.stepResults[step] ?: StepUiStatus.WAITING
+                    val color = demoStatusColor(stepStatus)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = when (stepStatus) {
+                                StepUiStatus.PASS -> Icons.Default.CheckCircle
+                                StepUiStatus.FAILED -> Icons.Default.Error
+                                StepUiStatus.IN_PROGRESS -> Icons.Default.PlayArrow
+                                StepUiStatus.RETRY -> Icons.Default.Warning
+                                StepUiStatus.WAITING -> Icons.Default.HourglassTop
+                            },
+                            contentDescription = null,
+                            tint = color,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${step.stepNumber}. ${stringResource(demoStepTitleRes(step))}",
+                            color = if (stepStatus == StepUiStatus.PASS || step == state.currentStep) {
+                                Color.White
+                            } else {
+                                CyberTextSecondary
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        DemoStatusPill(status = stepStatus)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = CyberSurfaceLight)
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Simulated Telemetry Rows
                 DemoMetricRow(
@@ -381,12 +517,61 @@ fun SentinelDemoScreen(
                     }
                 }
 
+                if (state.canContinueToMfa) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(CyberSecondary.copy(alpha = 0.12f))
+                            .border(1.dp, CyberSecondary.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .padding(10.dp)
+                            .testTag("demo_simulated_complete_notice")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auth_demo_complete_notice),
+                            color = CyberSecondary,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = onExitDemoShowcase,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CyberSecondary,
+                            contentColor = CyberTextOnPrimary
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .testTag("demo_exit_showcase_button")
+                    ) {
+                        Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isStandaloneShowcase) {
+                                stringResource(R.string.auth_return_login_button)
+                            } else {
+                                stringResource(R.string.sentinel_mode_real)
+                            },
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
                 if (state.showMfaFallbackAction) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
-                        onClick = onFallbackToTraditionalMfa,
+                        onClick = onExitDemoShowcase,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = CyberSecondary,
+                            containerColor = CyberTertiary,
                             contentColor = CyberTextOnPrimary
                         ),
                         shape = RoundedCornerShape(8.dp),
@@ -453,6 +638,50 @@ fun SentinelDemoScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
     }
+}
+
+@Composable
+private fun DemoStatusPill(status: StepUiStatus) {
+    val color = demoStatusColor(status)
+    val labelRes = when (status) {
+        StepUiStatus.WAITING -> R.string.sentinel_status_waiting
+        StepUiStatus.IN_PROGRESS -> R.string.sentinel_status_in_progress
+        StepUiStatus.PASS -> R.string.sentinel_status_pass
+        StepUiStatus.RETRY -> R.string.sentinel_status_retry
+        StepUiStatus.FAILED -> R.string.sentinel_status_failed
+    }
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = stringResource(labelRes),
+            color = color,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            fontSize = 8.sp
+        )
+    }
+}
+
+private fun demoStatusColor(status: StepUiStatus): Color = when (status) {
+    StepUiStatus.PASS -> CyberSecondary
+    StepUiStatus.IN_PROGRESS -> CyberPrimary
+    StepUiStatus.WAITING, StepUiStatus.RETRY -> CyberTertiary
+    StepUiStatus.FAILED -> CyberError
+}
+
+private fun demoStepTitleRes(step: VerificationStep): Int = when (step) {
+    VerificationStep.CAMERA_INIT -> R.string.sentinel_step1_title
+    VerificationStep.FACE_DETECTION -> R.string.sentinel_step2_title
+    VerificationStep.EYE_BLINK -> R.string.sentinel_step3_title
+    VerificationStep.HEAD_MOVEMENT -> R.string.sentinel_step4_title
+    VerificationStep.MOUTH_MOVEMENT -> R.string.sentinel_step5_title
+    VerificationStep.FACIAL_SIGNAL_ANALYSIS -> R.string.sentinel_step6_title
+    VerificationStep.VERIFICATION_SUMMARY -> R.string.sentinel_step7_title
 }
 
 @Composable

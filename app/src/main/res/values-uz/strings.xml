@@ -1,10 +1,12 @@
 <resources>
     <!-- SENTINEL X Kirish Integratsiyasi -->
-    <string name="sentinel_login_badge">SENTINEL X VISION</string>
-    <string name="sentinel_login_title">SENTINEL X Biometrik Ko\'rish</string>
-    <string name="sentinel_login_subtitle">Qurilmada CameraX + MediaPipe yuz tahlili va taqdimot demosi</string>
+    <string name="sentinel_login_badge">INTEGRATSIYALANGAN XAVFSIZLIK TIZIMI</string>
+    <string name="sentinel_login_title">Bir marta kiring — Uzluksiz tekshiruv</string>
+    <string name="sentinel_login_subtitle">Hisobni bir marta tekshiradi, SENTINEL X 7 bosqichli ko\'rish tekshiruvini o\'tkazadi va qayta kirishsiz MFA ga o\'tadi.</string>
     <string name="sentinel_continue_button">SENTINEL X bilan davom etish</string>
     <string name="sentinel_traditional_mfa_label">YOKI AN\'ANAVIY MFA BILAN DAVOM ETISH (ZAXIRA)</string>
+    <string name="sentinel_demo_showcase_button">Taqdimot Demosini Ochish (Faqat Simulyatsiya)</string>
+    <string name="sentinel_demo_showcase_caption">DEMO / SIMULYATSIYA namoyishi — haqiqiy tizimga kirish bermaydi</string>
 
     <!-- SENTINEL X Asosiy Markaz va Rejim Almashtirgich -->
     <string name="sentinel_brand">SENTINEL X</string>
@@ -13,106 +15,199 @@
     <string name="sentinel_mode_demo">TAQDIMOT DEMOSI</string>
     <string name="sentinel_fallback_mfa_button">An\'anaviy MFA bilan davom etish</string>
 
-    <!-- SENTINEL X Haqiqiy Ko'rish Rejimi -->
+    <!-- Ketma-ket Usta Sarlavhasi va Holatlar -->
+    <string name="sentinel_step_counter">QADAM %1$d / %2$d</string>
+    <string name="sentinel_status_waiting">KUTILMOQDA</string>
+    <string name="sentinel_status_in_progress">JARAYONDA</string>
+    <string name="sentinel_status_pass">O\'TDI</string>
+    <string name="sentinel_status_retry">QAYTA URINISH</string>
+    <string name="sentinel_status_failed">MUVAFFAQIYATSIZ</string>
+
+    <!-- Ketma-ket Qadam Sarlavhalari -->
+    <string name="sentinel_step1_title">Kamera ruxsati va ishga tushirish</string>
+    <string name="sentinel_step2_title">Yuzni aniqlash</string>
+    <string name="sentinel_step3_title">Ko\'z harakati va yumish</string>
+    <string name="sentinel_step4_title">Bosh harakati tekshiruvi</string>
+    <string name="sentinel_step5_title">Og\'iz harakati tekshiruvi</string>
+    <string name="sentinel_step6_title">Yuz signallari tahlili</string>
+    <string name="sentinel_step7_title">Tekshiruv xulosasi</string>
+
+    <!-- Ketma-ket Qadam Ko'rsatmalari -->
+    <string name="sentinel_inst_permission_required">Kamera ruxsati talab qilinadi</string>
+    <string name="sentinel_inst_camera_initializing">Kamera ishga tushmoqda...</string>
+    <string name="sentinel_inst_camera_ready">Kamera tayyor</string>
+    <string name="sentinel_inst_face_detection">Yuzingizni kamera ramkasi markaziga joylashtiring.</string>
+    <string name="sentinel_inst_eye_blink">Iltimos, ko\'zingizni tabiiy ravishda yumib oching.</string>
+    <string name="sentinel_inst_head_left">Boshingizni biroz CHAPGA buring.</string>
+    <string name="sentinel_inst_head_right">Endi boshingizni biroz O\'NGGA buring.</string>
+    <string name="sentinel_inst_head_straight">Kameraga to\'g\'ridan-to\'g\'ri qarang.</string>
+    <string name="sentinel_inst_mouth_open">Og\'zingizni biroz oching.</string>
+    <string name="sentinel_inst_mouth_close">Og\'zingizni yoping.</string>
+    <string name="sentinel_inst_signal_analysis">Yuz harakati signallari tekshirilayotganda barqaror turing.</string>
+    <string name="sentinel_inst_summary_passed">KO\'RISH TEKSHIRUVLARI YAKUNLANDI</string>
+    <string name="sentinel_inst_failed_retry">Tekshiruv to\'xtatildi yoki muvaffaqiyatsiz tugadi. Sababni ko\'ring va Qayta urining.</string>
+
+    <!-- Kichik Qadam Yorliqlari -->
+    <string name="sentinel_head_sub_left">1. CHAPGA burish</string>
+    <string name="sentinel_head_sub_right">2. O\'NGGA burish</string>
+    <string name="sentinel_head_sub_straight">3. TO\'G\'RIGA qarash</string>
+    <string name="sentinel_mouth_sub_open">1. Og\'izni ochish</string>
+    <string name="sentinel_mouth_sub_close">2. Og\'izni yopish</string>
+
+    <!-- Xatolik / E'tibor Sabablari -->
+    <string name="sentinel_err_permission_denied">Kamera ruxsati rad etildi. Old kamerani ishga tushirish uchun ruxsat bering.</string>
+    <string name="sentinel_err_permission_permanent">Kamera ruxsati doimiy rad etilgan. Ilova sozlamalarida Kamerani yoqing va qayting.</string>
+    <string name="sentinel_err_camera_unavailable">Ushbu qurilmada old kamera mavjud emas. Orqa kamera yashirincha almashtirilmaydi.</string>
+    <string name="sentinel_err_camera_timeout">Kadrlar oqimi boshlanishidan oldin kamera kutish vaqti tugadi.</string>
+    <string name="sentinel_err_no_face">Yuz aniqlanmadi. Yoritishni tekshiring va yuzingizni ramkaga oling.</string>
+    <string name="sentinel_err_multiple_faces">Bir nechta yuz aniqlandi (%1$d). Kadrda faqat bitta shaxs bo\'lishi kerak.</string>
+    <string name="sentinel_err_step_timeout">So\'ralgan harakat yakunlanishidan oldin vaqt tugadi. Qayta urinib ko\'ring.</string>
+    <string name="sentinel_err_camera_interrupted">Kamera oqimi uzildi (ilova fonga o\'tdi). Davom etish uchun Qayta urining.</string>
+    <string name="sentinel_err_signal_invalid">Kerakli yuz harakati (blendshape) signallari mavjud emas yoki yaroqsiz.</string>
+    <string name="sentinel_err_model_failed">MediaPipe Face Landmarker modeli yuklanmadi.</string>
+
+    <!-- Tugmalar, Ro'yxat, Texnik Tafsilotlar va Xulosa -->
+    <string name="sentinel_retry_step">Qayta urinish</string>
+    <string name="sentinel_restart_flow">Qayta boshlash</string>
+    <string name="sentinel_continue_to_mfa">MFA AUTENTIFIKATSIYASIGA O\'TISH</string>
+    <string name="sentinel_checklist_title">TEKSHIRUV RO\'YXATI</string>
+    <string name="sentinel_tech_details_title">Texnik tafsilotlar</string>
+    <string name="sentinel_tech_details_show">Xom ko\'rish diagnostikasini ko\'rsatish</string>
+    <string name="sentinel_tech_details_hide">Xom ko\'rish diagnostikasini yashirish</string>
+    <string name="sentinel_signal_measured_header">O\'lchangan Blendshape Signallari (Shaxs / Hissiyot emas)</string>
+    <string name="sentinel_signal_interp_header">Signal talqini (Faqat jismoniy harakat)</string>
+    <string name="sentinel_signal_eye_closure">Ko\'z yumish signali</string>
+    <string name="sentinel_signal_jaw_opening">Jag\' ochish signali</string>
+    <string name="sentinel_signal_smile_muscle">Lab burchagi signali</string>
+    <string name="sentinel_signal_brow_lift">Qosh ko\'tarish signali</string>
+    <string name="sentinel_signal_active">Faol</string>
+    <string name="sentinel_signal_rest">Tinch holat</string>
+    <string name="sentinel_summary_overall">Umumiy natija</string>
+    <string name="sentinel_summary_timestamp">Yakunlangan vaqt</string>
+    <string name="sentinel_summary_duration">Seans davomiyligi</string>
+    <string name="sentinel_summary_mfa_note">Ko\'rish tekshiruvlari faqat qurilmadagi harakatlarni tekshiradi. Ular shaxsni tasdiqlamaydi va kirishga ruxsat bermaydi — keyingi bosqichda An\'anaviy MFA talab qilinadi.</string>
+
+    <!-- SENTINEL X Haqiqiy Ko'rish Diagnostikasi va Kamera Holatlari -->
     <string name="sentinel_real_mode_badge">QURILMADA JONLI TAHLIL — BULUTGA YUBORILMAYDI</string>
-    <string name="sentinel_camera_active_front">Old kamera faol</string>
-    <string name="sentinel_camera_active_back">Old kamera talab qilinadi</string>
-    <string name="sentinel_camera_permission_needed">Jonli yuz nuqtalarini tahlil qilish uchun kamera ruxsati talab qilinadi.</string>
+    <string name="sentinel_camera_permission_needed">Kamera ruxsati talab qilinadi</string>
     <string name="sentinel_camera_permission_denied">Kamera ruxsati rad etildi. Jonli tahlil uchun ruxsat bering yoki Taqdimot Demo rejimiga o\'ting.</string>
     <string name="sentinel_camera_permission_permanent">Kamera ruxsati doimiy rad etilgan. Davom etish uchun Ilova sozlamalarida kamerani yoqing.</string>
     <string name="sentinel_grant_permission">Kamera ruxsatini berish</string>
     <string name="sentinel_open_settings">Ilova sozlamalarini ochish</string>
-    <string name="sentinel_permission_granted">Ruxsat berilgan</string>
-    <string name="sentinel_permission_denied">Rad etilgan</string>
-    <string name="sentinel_permission_permanent_short">Bloklangan (Sozlamalar)</string>
     <string name="sentinel_loading_model">MediaPipe Face Landmarker yuklanmoqda…</string>
     <string name="sentinel_camera_unavailable_title">Old kamera mavjud emas</string>
-    <string name="sentinel_camera_unavailable_hint">Ushbu qurilma yoki emulyatorda old kamera topilmadi. Orqa kamera hech qachon yashirincha almashtirilmaydi. AVD sozlamalarida Old kamerani VirtualScene/Emulated qiling yoki haqiqiy Android telefonda sinang. Taqdimot Demo rejimi kamerasiz ishlaydi.</string>
+    <string name="sentinel_camera_unavailable_hint">Ushbu qurilma yoki emulyatorda old kamera topilmadi. Orqa kamera hech qachon yashirincha almashtirilmaydi. AVD sozlamalarida Old kamerani VirtualScene/Emulated qiling yoki telefonda sinang. Taqdimot Demo rejimi kamerasiz ishlaydi.</string>
     <string name="sentinel_retry">Qayta urinish</string>
-    <string name="sentinel_start">Tahlilni boshlash</string>
-    <string name="sentinel_stop">Tahlilni to\'xtatish</string>
-    <string name="sentinel_diagnostics">REAL VAQTDAGI KO\'RISH DIAGNOSTIKASI</string>
     <string name="sentinel_permission_status_label">Kamera ruxsati</string>
     <string name="sentinel_face_detection">Yuzni aniqlash</string>
     <string name="sentinel_landmarks">Yuz nuqtalari</string>
-    <string name="sentinel_blendshapes">Mimika signallari</string>
-    <string name="sentinel_eye_movement">Ko\'z harakati (Taxminiy)</string>
-    <string name="sentinel_lip_movement">Lab harakati (Audiosiz)</string>
+    <string name="sentinel_eye_movement">Ko\'z yumish signali</string>
+    <string name="sentinel_lip_movement">Lab / Jag\' ko\'rsatkichlari</string>
     <string name="sentinel_head_pose">Bosh holati (Taxminiy)</string>
     <string name="sentinel_processing_time">Qayta ishlash vaqti</string>
-    <string name="sentinel_status">Tizim holati</string>
-    <string name="sentinel_key_blendshapes">MIMIKA HARAKAT SIGNALLARI (HISSIYOT YOKI SHAXS EMAS)</string>
-    <string name="sentinel_overlay_face_detected">YUZ ANIQANDI</string>
-    <string name="sentinel_overlay_no_face">KADRDA YUZ YO\'Q</string>
-    <string name="sentinel_overlay_multiple_faces">BIR NECHTA YUZ</string>
-    <string name="sentinel_status_idle">Kutilmoqda</string>
-    <string name="sentinel_status_initializing">Ishga tushmoqda</string>
-    <string name="sentinel_status_analyzing">Tahlil qilinmoqda</string>
-    <string name="sentinel_status_paused">To\'xtatilgan</string>
-    <string name="sentinel_status_unavailable">Kamera mavjud emas</string>
-    <string name="sentinel_status_permission">Ruxsat talab qilinadi</string>
-    <string name="sentinel_status_error">Xatolik</string>
     <string name="sentinel_val_none">—</string>
-    <string name="sentinel_val_no_face">Yuz topilmadi</string>
-    <string name="sentinel_val_detected">Aniqlandi (%1$d)</string>
-    <string name="sentinel_val_multiple">Bir nechta (%1$d)</string>
+    <string name="sentinel_val_no_face">Yuz yo\'q</string>
+    <string name="sentinel_val_detected">1 ta yuz (%1$d)</string>
+    <string name="sentinel_val_multiple">%1$d ta yuz</string>
     <string name="sentinel_val_points">%1$d nuqta</string>
-    <string name="sentinel_val_shapes">%1$d signal</string>
-    <string name="sentinel_val_blinking">Ko\'z yumish</string>
-    <string name="sentinel_val_moving">Harakatlanmoqda</string>
-    <string name="sentinel_val_open">Ochiq</string>
-    <string name="sentinel_val_closed">Yopiq</string>
-    <string name="sentinel_disclaimer">Faqat Ko\'rish Asosi: Yuz nuqtalari va mimika signallari qurilmada harakatni o\'lchaydi. Ular hissiyotni, murakkab soxtalashtirishdan himoyani yoki foydalanuvchi shaxsini tasdiqlamaydi. Autentifikatsiya uchun An\'anaviy MFA dan foydalaning.</string>
+    <string name="sentinel_disclaimer">Faqat Ko\'rish Asosi: Yuz nuqtalari va mimika signallari qurilmada harakatni o\'lchaydi. Ular hissiyotni, murakkab soxtalashtirishdan himoyani yoki foydalanuvchi shaxsini tasdiqlamaydi.</string>
     <string name="sentinel_ok">OK</string>
 
     <!-- SENTINEL X Taqdimot / Demo Rejimi -->
     <string name="sentinel_demo_banner">DEMO / SIMULYATSIYA — TAQDIMOT REJIMI</string>
-    <string name="sentinel_demo_subtitle">Akademik va investor taqdimoti uchun deterministik stsenariylar. Bu yerda haqiqiy kamera kadrlari yoki biometrik tekshiruv ishlatilmaydi.</string>
+    <string name="sentinel_demo_subtitle">Taqdimot uchun deterministik 7 bosqichli stsenariylar. Bu yerda haqiqiy kamera kadrlari yoki biometrik tekshiruv ishlatilmaydi.</string>
     <string name="sentinel_demo_scenarios_title">DEMO STSENARIYNI TANLANG</string>
-    <string name="sentinel_demo_scenario_success_title">1. Muvaffaqiyatli tekshiruv</string>
-    <string name="sentinel_demo_scenario_success_desc">Yuz, ko\'z yumish, bosh burish va tabassum tekshiruvlari muvaffaqiyatli o\'tadi</string>
-    <string name="sentinel_demo_scenario_failure_title">2. Muvaffaqiyatsiz topshiriq</string>
-    <string name="sentinel_demo_scenario_failure_desc">Vaqt tugashi kirishni rad etadi va An\'anaviy MFA zaxira yo\'lini taklif qiladi</string>
-    <string name="sentinel_demo_scenario_spoof_title">3. Soxtalashtirish urinishi</string>
-    <string name="sentinel_demo_scenario_spoof_desc">Statik rasm mikro-harakatsiz qoladi va soxtalashtirish ogohlantirishini beradi</string>
-    <string name="sentinel_demo_scenario_recovery_title">4. MFA tiklash oqimi</string>
-    <string name="sentinel_demo_scenario_recovery_desc">Ko\'rish tekshiruvi xavfsiz to\'xtatiladi va foydalanuvchi An\'anaviy MFA ga yo\'naltiriladi</string>
-    <string name="sentinel_demo_monitor_title">SIMULYATSIYA XAVFSIZLIK PANELI</string>
-    <string name="sentinel_demo_liveness_label">TIRIKLIK (SIMULYATSIYA)</string>
+    <string name="sentinel_demo_scenario_success_title">1. Muvaffaqiyatli ketma-ket jarayon</string>
+    <string name="sentinel_demo_scenario_success_desc">Barcha 7 simulyatsiya qadami ketma-ket o\'tadi va MFA bosqichini ochadi</string>
+    <string name="sentinel_demo_scenario_failure_title">2. Qadam xatoligi (Bloklangan)</string>
+    <string name="sentinel_demo_scenario_failure_desc">4-qadam vaqti tugaydi, MFA ga o\'tishni bloklaydi va zaxira MFA ni taklif qiladi</string>
+    <string name="sentinel_demo_scenario_spoof_title">3. Soxtalashtirish urinishi (Noaniq tiriklik)</string>
+    <string name="sentinel_demo_scenario_spoof_desc">Statik rasm ko\'z yumishsiz qoladi va oddiy tiriklik tekshiruvidan o\'tmaydi</string>
+    <string name="sentinel_demo_scenario_recovery_title">4. Qayta urinish va Tiklash oqimi</string>
+    <string name="sentinel_demo_scenario_recovery_desc">3-qadam RETRY holatiga tushadi, tiklanadi va barcha 7 qadamni yakunlaydi</string>
+    <string name="sentinel_demo_monitor_title">SIMULYATSIYA JARAYON MONITORI</string>
+    <string name="sentinel_demo_liveness_label">JARAYON (SIMULYATSIYA)</string>
     <string name="sentinel_demo_face_label">Yuz holati (SIMULYATSIYA)</string>
     <string name="sentinel_demo_face_locked">Qulflangan (SIMULYATSIYA)</string>
-    <string name="sentinel_demo_challenge_label">Faol topshiriq (SIMULYATSIYA)</string>
+    <string name="sentinel_demo_challenge_label">Faol ko\'rsatma (SIMULYATSIYA)</string>
     <string name="sentinel_demo_blink_label">Ko\'z yumish signali (SIMULYATSIYA)</string>
-    <string name="sentinel_demo_mouth_label">Lab signali (SIMULYATSIYA)</string>
+    <string name="sentinel_demo_mouth_label">Og\'iz signali (SIMULYATSIYA)</string>
     <string name="sentinel_demo_yaw_label">Bosh burilishi (SIMULYATSIYA)</string>
     <string name="sentinel_demo_timeline_title">XAVFSIZLIK HODISALARI JADVALI (SIMULYATSIYA)</string>
     <string name="sentinel_demo_replay">Qayta ijro</string>
     <string name="sentinel_demo_reset">Tiklash</string>
     <string name="sentinel_demo_simulated_tag">[DEMO / SIMULYATSIYA]</string>
-    <string name="sentinel_demo_outcome_idle">Deterministik ijroni boshlash uchun yuqoridan stsenariy tanlang.</string>
-    <string name="sentinel_demo_outcome_running">DEMO / SIMULYATSIYA: Stsenariy bajarilmoqda…</string>
-    <string name="sentinel_demo_outcome_auth">DEMO / SIMULYATSIYA: Tekshiruv muvaffaqiyatli (Ball 0.94)</string>
-    <string name="sentinel_demo_outcome_denied">DEMO / SIMULYATSIYA: Tekshiruv rad etildi — Vaqt tugadi</string>
-    <string name="sentinel_demo_outcome_spoof">DEMO / SIMULYATSIYA: Soxtalashtirish shubhasi — Statik kadr bloklandi</string>
-    <string name="sentinel_demo_outcome_recovery">DEMO / SIMULYATSIYA: Rad etildi — An\'anaviy MFA zaxira yo\'liga tayyor</string>
+    <string name="sentinel_demo_outcome_idle">7 bosqichli deterministik simulyatsiyani boshlash uchun yuqoridan stsenariy tanlang.</string>
+    <string name="sentinel_demo_outcome_running">DEMO / SIMULYATSIYA: Ketma-ket jarayon bajarilmoqda…</string>
+    <string name="sentinel_demo_outcome_auth">DEMO / SIMULYATSIYA: KO\'RISH TEKSHIRUVLARI YAKUNLANDI (7/7)</string>
+    <string name="sentinel_demo_outcome_denied">DEMO / SIMULYATSIYA: 4-qadam rad etildi — MFA bosqichi bloklandi</string>
+    <string name="sentinel_demo_outcome_spoof">DEMO / SIMULYATSIYA: Oddiy tiriklik rad etildi — Statik kadr noaniq</string>
+    <string name="sentinel_demo_outcome_recovery">DEMO / SIMULYATSIYA: 3-qadam tiklandi — TEKSHIRUVLAR YAKUNLANDI</string>
 
-    <!-- Demo Stsenariy Topshiriqlari va Qadamlari -->
-    <string name="sentinel_demo_challenge_align">Yuzni kadr markaziga joylashtiring</string>
-    <string name="sentinel_demo_challenge_blink">Ikkala ko\'zni yuming</string>
-    <string name="sentinel_demo_challenge_turn_right">Boshni o\'ngga buring</string>
-    <string name="sentinel_demo_challenge_turn_left">Boshni chapga buring</string>
-    <string name="sentinel_demo_challenge_smile">Tabassum signalini tekshirish</string>
-    <string name="sentinel_demo_step_session_init">[SIMULYATSIYA] Tasodifiy topshiriq urug\'i bilan seans boshlandi</string>
-    <string name="sentinel_demo_step_face_locked">[SIMULYATSIYA] Kadrda 478 ta yuz nuqtasi aniqlandi</string>
-    <string name="sentinel_demo_step_blink_ok">[SIMULYATSIYA] Ko\'z yumish topshirig\'i bajarildi (signal 0.89)</string>
-    <string name="sentinel_demo_step_head_turn_ok">[SIMULYATSIYA] O\'ngga burilish tasdiqlandi (yaw +22°)</string>
-    <string name="sentinel_demo_step_success_final">[SIMULYATSIYA] Barcha tiriklik topshiriqlari muvaffaqiyatli (0.94)</string>
-    <string name="sentinel_demo_step_challenge_timeout">[SIMULYATSIYA] Bosh burish topshirig\'ining 5.0s vaqti tugadi</string>
-    <string name="sentinel_demo_step_failure_final">[SIMULYATSIYA] Tekshiruv rad etildi — An\'anaviy MFA taklif qilindi</string>
-    <string name="sentinel_demo_step_spoof_static_detected">[SIMULYATSIYA] Ogohlantirish: Kadrlar orasida mikro-harakat yo\'q</string>
-    <string name="sentinel_demo_step_spoof_no_response">[SIMULYATSIYA] Statik tasvir faol ko\'z yumish talabini bajarmadi</string>
-    <string name="sentinel_demo_step_spoof_blocked">[SIMULYATSIYA] Ehtimoliy foto hujumi bloklandi — kirish taqiqlandi</string>
-    <string name="sentinel_demo_step_recovery_poor_lighting">[SIMULYATSIYA] Yuz joylashuvi beqaror — sharoit yetarli emas</string>
-    <string name="sentinel_demo_step_recovery_denied">[SIMULYATSIYA] Ko\'rish tekshiruvi xavfsiz to\'xtatildi</string>
-    <string name="sentinel_demo_step_recovery_mfa_ready">[SIMULYATSIYA] Tiklash yo\'li faollashdi: An\'anaviy MFA tayyor</string>
+    <!-- Demo Stsenariy Qadamlari -->
+    <string name="sentinel_demo_step_cam_ready">[SIMULYATSIYA] 1-qadam O\'TDI: Old kamera ishga tushdi va oqim faol</string>
+    <string name="sentinel_demo_step_face_locked">[SIMULYATSIYA] 2-qadam O\'TDI: Bitta barqaror yuz aniqlandi (478 nuqta)</string>
+    <string name="sentinel_demo_step_blink_ok">[SIMULYATSIYA] 3-qadam O\'TDI: Ochiq -> yopiq -> ochiq ko\'z yumish tasdiqlandi</string>
+    <string name="sentinel_demo_step_head_turn_ok">[SIMULYATSIYA] 4-qadam O\'TDI: Chapga -> O\'ngga -> To\'g\'riga burilish tasdiqlandi</string>
+    <string name="sentinel_demo_step_mouth_ok">[SIMULYATSIYA] 5-qadam O\'TDI: Og\'izni ochish -> yopish o\'tishi tasdiqlandi</string>
+    <string name="sentinel_demo_step_signals_valid">[SIMULYATSIYA] 6-qadam O\'TDI: 6 ta majburiy blendshape signali tasdiqlandi</string>
+    <string name="sentinel_demo_step_success_final">[SIMULYATSIYA] 7-qadam O\'TDI: Ko\'rish tekshiruvlari tugadi — MFA ga o\'tish ochildi</string>
+    <string name="sentinel_demo_step_challenge_timeout">[SIMULYATSIYA] 4-qadam XATO: Bosh burish harakatining kutish vaqti tugadi</string>
+    <string name="sentinel_demo_step_failure_final">[SIMULYATSIYA] Keyingi bosqich bloklandi — An\'anaviy MFA zaxirasidan foydalaning</string>
+    <string name="sentinel_demo_step_spoof_static_detected">[SIMULYATSIYA] Ogohlantirish: Kadrlar orasida minimal o\'zgarish kuzatildi</string>
+    <string name="sentinel_demo_step_spoof_no_response">[SIMULYATSIYA] 3-qadam XATO: Tabiiy ko\'z yumish o\'tishi aniqlanmadi (tiriklik noaniq)</string>
+    <string name="sentinel_demo_step_spoof_blocked">[SIMULYATSIYA] Oddiy tiriklik statik tasvirni rad etdi — MFA zaxirasi talab qilinadi</string>
+    <string name="sentinel_demo_step_recovery_retry_triggered">[SIMULYATSIYA] 3-qadam QAYTA URINISH: Ko\'z yumish o\'tkazib yuborildi — oyna tiklanmoqda</string>
+    <string name="sentinel_demo_step_recovery_blink_recovered">[SIMULYATSIYA] 3-qadam O\'TDI: Qayta urinishdan so\'ng ko\'z yumish tasdiqlandi</string>
+    <string name="sentinel_demo_step_recovery_complete">[SIMULYATSIYA] 7-qadam O\'TDI: Ko\'rish tiklandi -&gt; Siyosat va MFA yakunlandi</string>
+
+    <!-- Integratsiyalangan Autentifikatsiya UI -->
+    <string name="auth_journey_title">YAGONA AUTENTIFIKATSIYA JARAYONI</string>
+    <string name="auth_journey_stage_counter">BOSQICH %1$d / %2$d</string>
+    <string name="auth_journey_stage_1">Kirish</string>
+    <string name="auth_journey_stage_2">SENTINEL X</string>
+    <string name="auth_journey_stage_3">Tasdiqlandi</string>
+    <string name="auth_journey_stage_4">MFA</string>
+    <string name="auth_journey_stage_5">Ruxsat</string>
+    <string name="auth_journey_stage_6">Kabinet</string>
+    <string name="auth_tx_badge">TX %1$s</string>
+    <string name="auth_cancel_button">Bekor qilish</string>
+    <string name="auth_return_login_button">Kirish ekraniga qaytish</string>
+    <string name="sentinel_continue_to_policy">XAVFSIZLIK SIYOSATIGA O\'TISH</string>
+    <string name="sentinel_report_failure_recovery">Xatolik / MFA Tiklash Variantlari</string>
+    <string name="auth_sentinel_verified_badge">3-BOSQICH — SENTINEL X O\'TDI (YAKUNIY KIRISH EMAS)</string>
+    <string name="auth_sentinel_verified_title">Ko\'rish Tekshiruvlari Yakunlandi</string>
+    <string name="auth_sentinel_verified_desc">Qurilmadagi harakat va yuz signallari tekshiruvi o\'tdi. Bu shaxsni isbotlamaydi yoki yakuniy kirish bermaydi; SecureMFA siyosati keyingi omilni tekshiradi.</string>
+    <string name="auth_sentinel_no_mfa_desc">Qurilmadagi tekshiruvlar o\'tdi va joriy siyosat bo\'yicha qo\'shimcha MFA talab qilinmaydi.</string>
+    <string name="auth_sentinel_session_label">SENTINEL X Seansi</string>
+    <string name="auth_transaction_id_label">Tranzaksiya ID</string>
+    <string name="auth_required_factors_label">Talab Qilinadigan MFA Omillari</string>
+    <string name="auth_proceed_to_factor_button">DAVOM ETISH: %1$s</string>
+    <string name="auth_proceed_authorize_button">SESSIYANI YAKUNIY TASDIQLASH</string>
+    <string name="auth_sentinel_failed_badge">SENTINEL X TEKSHIRUVI MUVAFFAQIYATSIZ</string>
+    <string name="auth_sentinel_failed_title">Siyosat Tomonidan Davom Etish Bloklandi</string>
+    <string name="auth_sentinel_failed_desc">SENTINEL X tekshiruvlari yakunlanmadi. Faol tranzaksiya muddati ichida qayta urining, bekor qiling yoki An\'anaviy MFA tiklashdan foydalaning.</string>
+    <string name="auth_retry_sentinel_button">SENTINEL X NI QAYTA URINISH</string>
+    <string name="auth_recovery_mfa_button">AN\'ANAVIY MFA TIKLASHNI BOSHLASH</string>
+    <string name="auth_recovery_disabled_note">Joriy xavfsizlik siyosati zaxira o\'tishni taqiqlaydi.</string>
+    <string name="auth_mfa_rejected_title">Autentifikatsiya Omili Rad Etildi</string>
+    <string name="auth_mfa_rejected_desc">Faol autentifikatsiya tranzaksiyasi rad etildi va barcha vaqtinchalik ma\'lumotlar tozalandi.</string>
+    <string name="auth_tx_expired_title">Tranzaksiya Muddati Tugadi</string>
+    <string name="auth_tx_expired_desc">Ushbu vaqtinchalik tranzaksiya muddati tugagani sababli xavfsizlik uchun yopildi. Qaytadan kiring.</string>
+    <string name="auth_cancelled_title">Autentifikatsiya Bekor Qilindi</string>
+    <string name="auth_cancelled_desc">Autentifikatsiya bekor qilindi va kutilayotgan tranzaksiya holati xavfsiz tozalandi.</string>
+    <string name="auth_mfa_sentinel_verified_note">SENTINEL X O\'tdi (TX %1$s) • Omil %2$d / %3$d</string>
+    <string name="auth_mfa_recovery_note">MFA Tiklash Rejimi Faol (TX %1$s) • Omil %2$d / %3$d</string>
+    <string name="auth_factor_biometric">BIOMETRIK TASDIQLASH</string>
+    <string name="auth_factor_otp">SMS OTP TASDIQLASH</string>
+    <string name="auth_factor_push">PUSH TASDIQLASH</string>
+    <string name="auth_success_stage_badge">5-BOSQICH YAKUNLANDI — KIRISH TASDIQLANDI</string>
+    <string name="auth_success_banner_subtitle">Kirish + SENTINEL X + Majburiy MFA omillari tasdiqlandi (%1$s)</string>
+    <string name="auth_demo_showcase_badge">DEMO / SIMULYATSIYA — HAQIQIY KIRISH BERMAYDI</string>
+    <string name="auth_demo_complete_notice">DEMO / SIMULYATSIYA: To\'liq jarayon namoyishi yakunlandi. Simulyatsiya haqiqiy SecureMFA sessiyasini ochmaydi.</string>
+    <string name="sentinel_demo_pipeline_title">[DEMO / SIMULYATSIYA] YAGONA JARAYON</string>
+    <string name="sentinel_demo_stage_creds">1. Kirish (SIM)</string>
+    <string name="sentinel_demo_stage_sentinel">2. Ko\'rish (SIM)</string>
+    <string name="sentinel_demo_stage_policy">3. Siyosat/MFA (SIM)</string>
+    <string name="sentinel_demo_stage_result">4. Natija (SIM)</string>
 </resources>

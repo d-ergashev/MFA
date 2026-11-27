@@ -53,7 +53,7 @@ object FaceLandmarkMapper {
     private const val BLENDSHAPE_BLINK_THRESHOLD = 0.50f
     private const val MOUTH_OPEN_RATIO_THRESHOLD = 0.25f
     private const val BLENDSHAPE_JAW_OPEN_THRESHOLD = 0.35f
-    private const val HEAD_YAW_THRESHOLD = 15f
+    private const val HEAD_YAW_THRESHOLD = 11f
     private const val HEAD_PITCH_THRESHOLD = 10f
     private const val GAZE_LEFT_THRESHOLD = 0.38f
     private const val GAZE_RIGHT_THRESHOLD = 0.62f
@@ -159,11 +159,13 @@ object FaceLandmarkMapper {
         if (transformationMatrix != null && transformationMatrix.size >= 16) {
             // Column-major 4x4 matrix:
             // col0 (right): [0, 1, 2], col1 (up): [4, 5, 6], col2 (forward): [8, 9, 10]
+            // Negate fzX so user-facing front-camera head turns map intuitively:
+            // user turning LEFT -> negative yawDeg; user turning RIGHT -> positive yawDeg.
             val fzX = transformationMatrix[8].toDouble()
             val fzY = transformationMatrix[9].toDouble()
             val fzZ = abs(transformationMatrix[10].toDouble()).coerceAtLeast(1e-5)
 
-            val yawDeg = Math.toDegrees(atan2(fzX, fzZ)).toFloat()
+            val yawDeg = -Math.toDegrees(atan2(fzX, fzZ)).toFloat()
             val pitchDeg = Math.toDegrees(atan2(fzY, hypot(fzX, fzZ))).toFloat()
             val rollDeg = Math.toDegrees(
                 atan2(transformationMatrix[1].toDouble(), transformationMatrix[0].toDouble())
@@ -188,7 +190,9 @@ object FaceLandmarkMapper {
 
         val earMidX = (leftTragion.x + rightTragion.x) / 2f
         val earWidth = abs(rightTragion.x - leftTragion.x).coerceAtLeast(0.001f)
-        val yawDeg = ((noseTip.x - earMidX) / earWidth) * 90f
+        // Negate raw image X offset for unmirrored front-camera frame:
+        // user turning LEFT moves nose toward x=1.0 -> negative yawDeg (HeadDirection.LEFT).
+        val yawDeg = -((noseTip.x - earMidX) / earWidth) * 90f
 
         val faceMidY = (forehead.y + chin.y) / 2f
         val faceHeight = abs(chin.y - forehead.y).coerceAtLeast(0.001f)

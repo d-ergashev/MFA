@@ -88,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sentinel.ui.Stage5AuthorizationBanner
 import com.example.ui.theme.CyberBg
 import com.example.ui.theme.CyberError
 import com.example.ui.theme.CyberPrimary
@@ -180,6 +181,7 @@ fun HomeTabContent(viewModel: MfaViewModel) {
     val trustedDevices by viewModel.trustedDevices.collectAsState()
     val securityLogs by viewModel.securityLogs.collectAsState()
     val profileName by viewModel.profileName.collectAsState()
+    val lastAuthorizedTransaction by viewModel.lastAuthorizedTransaction.collectAsState()
 
     Column(
         modifier = Modifier
@@ -238,7 +240,11 @@ fun HomeTabContent(viewModel: MfaViewModel) {
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Stage5AuthorizationBanner(transaction = lastAuthorizedTransaction)
+
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Premium Security status card matching mockup
         Card(

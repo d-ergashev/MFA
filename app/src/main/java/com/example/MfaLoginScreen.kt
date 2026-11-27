@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,9 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +61,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sentinel.authentication.UnifiedJourneyStage
+import com.example.sentinel.ui.UnifiedAuthJourneyBar
 import com.example.ui.theme.CyberBg
 import com.example.ui.theme.CyberError
 import com.example.ui.theme.CyberPrimary
@@ -145,18 +144,25 @@ fun MfaLoginScreen(
                 modifier = Modifier.padding(top = 4.dp)
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // Primary SENTINEL X Entry Card
+            UnifiedAuthJourneyBar(
+                currentStage = UnifiedJourneyStage.LOGIN,
+                transaction = null
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Unified Pipeline Info Banner (credentials validate once -> SENTINEL X -> MFA)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.5.dp, CyberTertiary.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
+                    .border(1.dp, CyberTertiary.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
                 colors = CardDefaults.cardColors(containerColor = CyberSurface),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
+                    modifier = Modifier.padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -164,14 +170,14 @@ fun MfaLoginScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = CyberTertiary,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.5.sp,
+                            letterSpacing = 1.4.sp,
                             fontFamily = FontFamily.Monospace
                         )
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.sentinel_login_title),
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.titleSmall.copy(
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace
@@ -187,45 +193,10 @@ fun MfaLoginScreen(
                         ),
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
-                        onClick = { viewModel.startSentinelFlow() },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CyberTertiary,
-                            contentColor = CyberTextOnPrimary
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        enabled = authState != AuthState.LoginSimulating,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("sentinel_entry_button")
-                    ) {
-                        Icon(Icons.Default.Security, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.sentinel_continue_button),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.sentinel_traditional_mfa_label),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = CyberTextSecondary,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.8.sp
-                ),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
 
             // Main login panel (Traditional MFA)
             Card(
@@ -350,13 +321,13 @@ fun MfaLoginScreen(
                             contentColor = CyberTextOnPrimary
                         ),
                         shape = RoundedCornerShape(8.dp),
-                        enabled = authState != AuthState.LoginSimulating,
+                        enabled = authState != AuthState.CredentialValidation,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp)
                             .testTag("login_button")
                     ) {
-                        if (authState == AuthState.LoginSimulating) {
+                        if (authState == AuthState.CredentialValidation) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.Center,
@@ -461,6 +432,48 @@ fun MfaLoginScreen(
                             )
                         )
                     }
+                }
+            }
+
+            // Isolated Presentation Demo Showcase Entry (never authorizes real session)
+            Spacer(modifier = Modifier.height(14.dp))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, CyberTertiary.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
+                colors = CardDefaults.cardColors(containerColor = CyberSurface),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Button(
+                        onClick = { viewModel.openDemoShowcase() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CyberTertiary,
+                            contentColor = CyberTextOnPrimary
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        enabled = authState != AuthState.CredentialValidation,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("sentinel_demo_showcase_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.sentinel_demo_showcase_button),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.sentinel_demo_showcase_caption),
+                        color = CyberTextSecondary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
