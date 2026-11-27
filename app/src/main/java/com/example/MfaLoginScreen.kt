@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,6 +70,7 @@ import com.example.ui.theme.CyberPrimary
 import com.example.ui.theme.CyberSecondary
 import com.example.ui.theme.CyberSurface
 import com.example.ui.theme.CyberSurfaceLight
+import com.example.ui.theme.CyberTertiary
 import com.example.ui.theme.CyberTextOnPrimary
 import com.example.ui.theme.CyberTextPrimary
 import com.example.ui.theme.CyberTextSecondary
@@ -143,9 +145,89 @@ fun MfaLoginScreen(
                 modifier = Modifier.padding(top = 4.dp)
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Main login panel
+            // Primary SENTINEL X Entry Card
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.5.dp, CyberTertiary.copy(alpha = 0.6f), RoundedCornerShape(16.dp)),
+                colors = CardDefaults.cardColors(containerColor = CyberSurface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(R.string.sentinel_login_badge),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = CyberTertiary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.sentinel_login_title),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.sentinel_login_subtitle),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = CyberTextSecondary,
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = { viewModel.startSentinelFlow() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CyberTertiary,
+                            contentColor = CyberTextOnPrimary
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        enabled = authState != AuthState.LoginSimulating,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("sentinel_entry_button")
+                    ) {
+                        Icon(Icons.Default.Security, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.sentinel_continue_button),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.sentinel_traditional_mfa_label),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = CyberTextSecondary,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.8.sp
+                ),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            // Main login panel (Traditional MFA)
             Card(
                 modifier = Modifier
                     .fillMaxWidth()

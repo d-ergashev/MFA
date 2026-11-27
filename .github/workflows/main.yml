@@ -1,6 +1,10 @@
 name: Build Android APK
 
 on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -17,20 +21,28 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Buzuq Gradle faylini tozasiga almashtirish
-      run: wget https://raw.githubusercontent.com/gradle/gradle/master/gradle/wrapper/gradle-wrapper.jar -O gradle/wrapper/gradle-wrapper.jar
+    - name: Gradle cache sozlash
+      uses: gradle/actions/setup-gradle@v4
 
-    - name: Ruxsatlarni to'g'rilash
-      run: chmod +x ./gradlew
+    - name: Gradle wrapper faylini tekshirish
+      run: |
+        if ! unzip -tq gradle/wrapper/gradle-wrapper.jar >/dev/null 2>&1; then
+          wget -q https://raw.githubusercontent.com/gradle/gradle/master/gradle/wrapper/gradle-wrapper.jar -O gradle/wrapper/gradle-wrapper.jar
+        fi
+        chmod +x ./gradlew
 
     - name: Vaqtinchalik Keystore (Imzo) yaratish
-      run: keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=UZ"
+      run: |
+        if [ ! -f debug.keystore ]; then
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=UZ"
+        fi
 
     - name: APK faylni yig'ish (Build)
-      run: ./gradlew assembleDebug
+      run: ./gradlew assembleDebug --no-daemon --stacktrace
 
     - name: Tayyor APK ni saqlash
       uses: actions/upload-artifact@v4
       with:
         name: SecureMFA-Demo-APK
         path: app/build/outputs/apk/debug/app-debug.apk
+        if-no-files-found: error

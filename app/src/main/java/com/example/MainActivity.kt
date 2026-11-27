@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sentinel.ui.SentinelHubScreen
 import com.example.ui.theme.MyApplicationTheme
 
 class MainActivity : AppCompatActivity() {
@@ -31,6 +32,13 @@ class MainActivity : AppCompatActivity() {
                     when (currentAuthState) {
                         is AuthState.LoggedOut, is AuthState.LoginSimulating -> {
                             MfaLoginScreen(viewModel = mfaViewModel, modifier = screenModifier)
+                        }
+                        is AuthState.SentinelPending -> {
+                            SentinelHubScreen(
+                                onExitToLogin = { mfaViewModel.returnFromSentinelToLogin() },
+                                onFallbackToTraditionalMfa = { mfaViewModel.returnFromSentinelToLogin() },
+                                modifier = screenModifier
+                            )
                         }
                         is AuthState.BiometricPending -> {
                             MfaBiometricScreen(viewModel = mfaViewModel, modifier = screenModifier)

@@ -16,6 +16,7 @@ import java.util.Locale
 sealed interface AuthState {
     object LoggedOut : AuthState
     object LoginSimulating : AuthState
+    object SentinelPending : AuthState
     object BiometricPending : AuthState
     object OtpPending : AuthState
     object PushPending : AuthState
@@ -305,6 +306,16 @@ class MfaViewModel : ViewModel() {
             _profileName.value = name
             addLog("Foydalanuvchi taxallusi yangilandi: $name", isSuccess = true)
         }
+    }
+
+    // SENTINEL X navigation entry & return
+    fun startSentinelFlow() {
+        addLog("SENTINEL X ko'rish moduli ochildi")
+        _authState.value = AuthState.SentinelPending
+    }
+
+    fun returnFromSentinelToLogin() {
+        _authState.value = AuthState.LoggedOut
     }
 
     // Full Reset

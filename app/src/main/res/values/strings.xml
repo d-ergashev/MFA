@@ -1,3 +1,120 @@
 <resources>
     <string name="app_name">SecureMFA Demo</string>
+
+    <!-- SENTINEL X Login Integration -->
+    <string name="sentinel_login_badge">SENTINEL X VISION</string>
+    <string name="sentinel_login_title">SENTINEL X Biometric Vision</string>
+    <string name="sentinel_login_subtitle">On-device CameraX + MediaPipe face analysis &amp; presentation demo</string>
+    <string name="sentinel_continue_button">Continue with SENTINEL X</string>
+    <string name="sentinel_traditional_mfa_label">OR CONTINUE WITH TRADITIONAL MFA (FALLBACK)</string>
+
+    <!-- SENTINEL X Hub & Mode Switcher -->
+    <string name="sentinel_brand">SENTINEL X</string>
+    <string name="sentinel_back">Back</string>
+    <string name="sentinel_mode_real">REAL VISION</string>
+    <string name="sentinel_mode_demo">PRESENTATION DEMO</string>
+    <string name="sentinel_fallback_mfa_button">Continue with Traditional MFA</string>
+
+    <!-- SENTINEL X Real Vision Mode -->
+    <string name="sentinel_real_mode_badge">LIVE ON-DEVICE VISION — NO CLOUD UPLOAD</string>
+    <string name="sentinel_camera_active_front">Front Camera Active</string>
+    <string name="sentinel_camera_active_back">Front Camera Required</string>
+    <string name="sentinel_camera_permission_needed">Camera permission is required for live face landmark analysis.</string>
+    <string name="sentinel_camera_permission_denied">Camera permission denied. Grant permission to test live vision, or switch to Presentation Demo Mode.</string>
+    <string name="sentinel_camera_permission_permanent">Camera permission is permanently denied. Open App Settings to enable Camera access.</string>
+    <string name="sentinel_grant_permission">Grant Camera Permission</string>
+    <string name="sentinel_open_settings">Open App Settings</string>
+    <string name="sentinel_permission_granted">Granted</string>
+    <string name="sentinel_permission_denied">Denied</string>
+    <string name="sentinel_permission_permanent_short">Blocked (Settings)</string>
+    <string name="sentinel_loading_model">Loading MediaPipe Face Landmarker…</string>
+    <string name="sentinel_camera_unavailable_title">Front Camera Unavailable</string>
+    <string name="sentinel_camera_unavailable_hint">This device or emulator does not expose a usable front camera. Rear cameras are never substituted. Enable Front Camera = VirtualScene/Emulated in AVD settings or test on a physical Android phone. Presentation Demo Mode works without a camera.</string>
+    <string name="sentinel_retry">Retry</string>
+    <string name="sentinel_start">Start Analysis</string>
+    <string name="sentinel_stop">Stop Analysis</string>
+    <string name="sentinel_diagnostics">REAL-TIME VISION DIAGNOSTICS</string>
+    <string name="sentinel_permission_status_label">Camera Permission</string>
+    <string name="sentinel_face_detection">Face Detection</string>
+    <string name="sentinel_landmarks">Facial Landmarks</string>
+    <string name="sentinel_blendshapes">Blendshapes</string>
+    <string name="sentinel_eye_movement">Eye Movement (Approx.)</string>
+    <string name="sentinel_lip_movement">Lip Movement (No Audio)</string>
+    <string name="sentinel_head_pose">Head Pose (Approx.)</string>
+    <string name="sentinel_processing_time">Inference Latency</string>
+    <string name="sentinel_status">Pipeline Status</string>
+    <string name="sentinel_key_blendshapes">BLENDSHAPE MOVEMENT SIGNALS (NOT EMOTION / IDENTITY)</string>
+    <string name="sentinel_overlay_face_detected">FACE DETECTED</string>
+    <string name="sentinel_overlay_no_face">NO FACE IN FRAME</string>
+    <string name="sentinel_overlay_multiple_faces">MULTIPLE FACES</string>
+    <string name="sentinel_status_idle">Idle</string>
+    <string name="sentinel_status_initializing">Initializing</string>
+    <string name="sentinel_status_analyzing">Analyzing</string>
+    <string name="sentinel_status_paused">Paused</string>
+    <string name="sentinel_status_unavailable">Camera Unavailable</string>
+    <string name="sentinel_status_permission">Permission Required</string>
+    <string name="sentinel_status_error">Error</string>
+    <string name="sentinel_val_none">—</string>
+    <string name="sentinel_val_no_face">No Face</string>
+    <string name="sentinel_val_detected">Detected (%1$d)</string>
+    <string name="sentinel_val_multiple">Multiple (%1$d)</string>
+    <string name="sentinel_val_points">%1$d pts</string>
+    <string name="sentinel_val_shapes">%1$d signals</string>
+    <string name="sentinel_val_blinking">Blinking</string>
+    <string name="sentinel_val_moving">Moving</string>
+    <string name="sentinel_val_open">Open</string>
+    <string name="sentinel_val_closed">Closed</string>
+    <string name="sentinel_disclaimer">Vision Foundation Only: Facial landmarks and blendshapes measure movement signals locally. They do NOT establish emotional state, defeat sophisticated video/3D spoofing, or verify user identity. Use Traditional MFA for authentication.</string>
+    <string name="sentinel_ok">OK</string>
+
+    <!-- SENTINEL X Presentation / Demo Mode -->
+    <string name="sentinel_demo_banner">DEMO / SIMULATED — PRESENTATION MODE</string>
+    <string name="sentinel_demo_subtitle">Deterministic scenarios for academic &amp; investor demonstration. No real camera frames or biometric verification are used here.</string>
+    <string name="sentinel_demo_scenarios_title">SELECT DEMO SCENARIO</string>
+    <string name="sentinel_demo_scenario_success_title">1. Successful Verification</string>
+    <string name="sentinel_demo_scenario_success_desc">Face lock, blink, head turn, and smile checks pass deterministically</string>
+    <string name="sentinel_demo_scenario_failure_title">2. Failed Challenge</string>
+    <string name="sentinel_demo_scenario_failure_desc">Challenge timeout denies access and offers Traditional MFA fallback</string>
+    <string name="sentinel_demo_scenario_spoof_title">3. Spoofing Attempt</string>
+    <string name="sentinel_demo_scenario_spoof_desc">Static photo exhibits zero micro-movement and triggers spoof alert</string>
+    <string name="sentinel_demo_scenario_recovery_title">4. MFA Recovery Flow</string>
+    <string name="sentinel_demo_scenario_recovery_desc">Vision check fails safely and routes user back to Traditional MFA</string>
+    <string name="sentinel_demo_monitor_title">SIMULATED SECURITY DASHBOARD</string>
+    <string name="sentinel_demo_liveness_label">LIVENESS (SIMULATED)</string>
+    <string name="sentinel_demo_face_label">Face Status (SIMULATED)</string>
+    <string name="sentinel_demo_face_locked">Locked (SIMULATED)</string>
+    <string name="sentinel_demo_challenge_label">Active Challenge (SIMULATED)</string>
+    <string name="sentinel_demo_blink_label">Blink Signal (SIMULATED)</string>
+    <string name="sentinel_demo_mouth_label">Lip Signal (SIMULATED)</string>
+    <string name="sentinel_demo_yaw_label">Head Yaw (SIMULATED)</string>
+    <string name="sentinel_demo_timeline_title">SECURITY EVENT TIMELINE (SIMULATED)</string>
+    <string name="sentinel_demo_replay">Replay</string>
+    <string name="sentinel_demo_reset">Reset</string>
+    <string name="sentinel_demo_simulated_tag">[DEMO / SIMULATED]</string>
+    <string name="sentinel_demo_outcome_idle">Select a scenario above to start deterministic playback.</string>
+    <string name="sentinel_demo_outcome_running">DEMO / SIMULATED: Scenario running…</string>
+    <string name="sentinel_demo_outcome_auth">DEMO / SIMULATED: Verification Passed (Score 0.94)</string>
+    <string name="sentinel_demo_outcome_denied">DEMO / SIMULATED: Verification Denied — Challenge Timeout</string>
+    <string name="sentinel_demo_outcome_spoof">DEMO / SIMULATED: Spoofing Suspected — Static Frame Blocked</string>
+    <string name="sentinel_demo_outcome_recovery">DEMO / SIMULATED: Vision Denied — Ready for Traditional MFA Fallback</string>
+
+    <!-- Demo Script Challenges & Steps -->
+    <string name="sentinel_demo_challenge_align">Center face in frame</string>
+    <string name="sentinel_demo_challenge_blink">Blink both eyes</string>
+    <string name="sentinel_demo_challenge_turn_right">Turn head right</string>
+    <string name="sentinel_demo_challenge_turn_left">Turn head left</string>
+    <string name="sentinel_demo_challenge_smile">Smile signal check</string>
+    <string name="sentinel_demo_step_session_init">[SIMULATED] Session started with randomized challenge seed</string>
+    <string name="sentinel_demo_step_face_locked">[SIMULATED] 478 facial landmarks locked in frame</string>
+    <string name="sentinel_demo_step_blink_ok">[SIMULATED] Blink challenge verified (blendshape 0.89)</string>
+    <string name="sentinel_demo_step_head_turn_ok">[SIMULATED] Head turn right verified (yaw +22°)</string>
+    <string name="sentinel_demo_step_success_final">[SIMULATED] All active liveness challenges passed (0.94)</string>
+    <string name="sentinel_demo_step_challenge_timeout">[SIMULATED] Head turn challenge timed out after 5.0s</string>
+    <string name="sentinel_demo_step_failure_final">[SIMULATED] Verification denied — Traditional MFA fallback offered</string>
+    <string name="sentinel_demo_step_spoof_static_detected">[SIMULATED] Alert: Zero frame-to-frame micro-movement detected</string>
+    <string name="sentinel_demo_step_spoof_no_response">[SIMULATED] Static image failed active blink prompt</string>
+    <string name="sentinel_demo_step_spoof_blocked">[SIMULATED] Possible photo replay blocked — access denied</string>
+    <string name="sentinel_demo_step_recovery_poor_lighting">[SIMULATED] Face alignment unstable — condition degraded</string>
+    <string name="sentinel_demo_step_recovery_denied">[SIMULATED] Vision verification aborted safely</string>
+    <string name="sentinel_demo_step_recovery_mfa_ready">[SIMULATED] Recovery route activated: Traditional MFA ready</string>
 </resources>

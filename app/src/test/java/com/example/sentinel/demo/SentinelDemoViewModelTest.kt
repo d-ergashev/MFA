@@ -1,0 +1,84 @@
+package com.example.sentinel.demo
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Unit tests for [SentinelDemoViewModel] playback, replay, and reset.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SentinelDemoViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `runScenario SUCCESS completes deterministically with AUTHENTICATED_SIMULATED`() = runTest {
+        val vm = SentinelDemoViewModel()
+
+        vm.runScenario(DemoScenarioType.SUCCESS)
+        advanceUntilIdle()
+
+        val state = vm.state.value
+        assertFalse(state.isRunning)
+        assertTrue(state.isCompleted)
+        assertEquals(DemoOutcome.AUTHENTICATED_SIMULATED, state.outcome)
+        assertEquals(5, state.timelineEvents.size)
+        assertEquals("+0.0s", state.timelineEvents.first().relativeTimeLabel)
+        assertEquals("+3.6s", state.timelineEvents.last().relativeTimeLabel)
+        assertTrue(state.timelineEvents.all { it.isSimulated })
+        assertFalse(state.showMfaFallbackAction)
+    }
+
+    @Test
+    fun `runScenario SPOOFING_ATTEMPT blocks spoof and enables MFA fallback`() = runTest {
+        val vm = SentinelDemoViewModel()
+
+        vm.runScenario(DemoScenarioType.SPOOFING_ATTEMPT)
+        advanceUntilIdle()
+
+        val state = vm.state.value
+        assertEquals(DemoOutcome.SPOOFING_BLOCKED_SIMULATED, state.outcome)
+        assertTrue(state.showMfaFallbackAction)
+        assertEquals(4, state.timelineEvents.size)
+    }
+
+    @Test
+    fun `resetDemo clears scenario, score, and timeline events`() = runTest {
+        val vm = SentinelDemoViewModel()
+
+        vm.runScenario(DemoScenarioType.RECOVERY)
+        advanceUntilIdle()
+        assertEquals(DemoOutcome.RECOVERY_READY_SIMULATED, vm.state.value.outcome)
+
+        vm.resetDemo()
+
+        val reset = vm.state.value
+        assertNull(reset.selectedScenario)
+        assertEquals(DemoOutcome.IDLE, reset.outcome)
+        assertTrue(reset.timelineEvents.isEmpty())
+        assertEquals(0f, reset.simulatedLivenessScore, 0.001f)
+        assertFalse(reset.showMfaFallbackAction)
+    }
+}

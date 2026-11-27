@@ -1,0 +1,119 @@
+package com.example.sentinel.vision.detection
+
+import com.example.sentinel.vision.model.EyeGazeDirection
+import com.example.sentinel.vision.model.HeadDirection
+import com.example.sentinel.vision.model.HeadPoseSource
+import com.example.sentinel.vision.model.NormalizedLandmark
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Unit tests for [FaceLandmarkMapper].
+ *
+ * Covers empty/no-face inputs, blink estimation (blendshape & EAR fallback),
+ * lip opening estimation, and head pose estimation (transformation matrix &
+ * landmark geometry fallback).
+ */
+class FaceLandmarkMapperTest {
+
+    private fun blankLandmarks(count: Int = 478): MutableList<NormalizedLandmark> {
+        return MutableList(count) { NormalizedLandmark(0.5f, 0.5f, 0f) }
+    }
+
+    @Test
+    fun `empty landmarks return safe defaults for all estimators`() {
+        val eye = FaceLandmarkMapper.estimateEyeMovement(emptyList(), emptyMap())
+        val lip = FaceLandmarkMapper.estimateLipMovement(emptyList(), emptyMap())
+        val pose = FaceLandmarkMapper.estimateHeadPose(emptyList(), null)
+
+        assertFalse(eye.bothEyesBlinking)
+        assertEquals(0.5f, eye.leftEyeHorizontalRatio, 0.001f)
+        assertFalse(lip.isMouthOpen)
+        assertEquals(0f, lip.mouthOpenRatio, 0.001f)
+        assertEquals(HeadDirection.CENTER, pose.direction)
+        assertEquals(HeadPoseSource.UNAVAILABLE, pose.source)
+    }
+
+    @Test
+    fun `blink detection triggers when eyeBlink blendshapes exceed threshold`() {
+        val landmarks = blankLandmarks()
+        val blendshapes = mapOf("eyeBlinkLeft" to 0.78f, "eyeBlinkRight" to 0.82f)
+
+        val result = FaceLandmarkMapper.estimateEyeMovement(landmarks, blendshapes)
+
+        assertTrue(result.leftEyeBlinking)
+        assertTrue(result.rightEyeBlinking)
+        assertTrue(result.bothEyesBlinking)
+        assertEquals(EyeGazeDirection.BLINKING, result.approximateDirection)
+    }
+
+    @Test
+    fun `approximate iris gaze ratio classifies left and right shifts`() {
+        val landmarks = blankLandmarks()
+        // Left eye corners: 33 (0.2), 133 (0.4); iris 468 near 0.22 -> ~0.10 (left)
+        landmarks[33] = NormalizedLandmark(0.20f, 0.40f, 0f)
+        landmarks[133] = NormalizedLandmark(0.40f, 0.40f, 0f)
+        landmarks[468] = NormalizedLandmark(0.22f, 0.40f, 0f)
+
+        // Right eye corners: 362 (0.6), 263 (0.8); iris 473 near 0.62 -> ~0.10 (left)
+        landmarks[362] = NormalizedLandmark(0.60f, 0.40f, 0f)
+        landmarks[263] = NormalizedLandmark(0.80f, 0.40f, 0f)
+        landmarks[473] = NormalizedLandmark(0.62f, 0.40f, 0f)
+
+        val result = FaceLandmarkMapper.estimateEyeMovement(landmarks, emptyMap())
+
+        assertTrue(result.leftEyeHorizontalRatio < 0.3f)
+        assertEquals(EyeGazeDirection.LEFT, result.approximateDirection)
+    }
+
+    @Test
+    fun `lip estimator marks mouth open when jawOpen blendshape exceeds threshold`() {
+        val landmarks = blankLandmarks()
+        landmarks[61] = NormalizedLandmark(0.4f, 0.7f, 0f)
+        landmarks[291] = NormalizedLandmark(0.6f, 0.7f, 0f)
+        landmarks[13] = NormalizedLandmark(0.5f, 0.68f, 0f)
+        landmarks[14] = NormalizedLandmark(0.5f, 0.76f, 0f)
+
+        val result = FaceLandmarkMapper.estimateLipMovement(landmarks, mapOf("jawOpen" to 0.65f))
+
+        assertTrue(result.isMouthOpen)
+        assertEquals(0.65f, result.jawOpenScore, 0.001f)
+        assertFalse(result.isLipMoving)
+    }
+
+    @Test
+    fun `head pose uses transformation matrix when provided`() {
+        // Identity column-major 4x4 matrix rotated right by ~30 deg around Y:
+        // col2 = [sin(30)=0.5, 0, cos(30)=0.866, 0]
+        val matrix = floatArrayOf(
+            0.866f, 0f, -0.5f, 0f,
+            0f, 1f, 0f, 0f,
+            0.5f, 0f, 0.866f, 0f,
+            0f, 0f, 0f, 1f
+        )
+
+        val result = FaceLandmarkMapper.estimateHeadPose(emptyList(), matrix)
+
+        assertEquals(HeadPoseSource.TRANSFORMATION_MATRIX, result.source)
+        assertEquals(30f, result.yawDegrees, 1.0f)
+        assertEquals(HeadDirection.RIGHT, result.direction)
+    }
+
+    @Test
+    fun `head pose falls back to landmark geometry when matrix is null`() {
+        val landmarks = blankLandmarks()
+        landmarks[234] = NormalizedLandmark(0.2f, 0.5f, 0f) // left tragion
+        landmarks[454] = NormalizedLandmark(0.8f, 0.5f, 0f) // right tragion
+        landmarks[10] = NormalizedLandmark(0.5f, 0.2f, 0f)  // forehead
+        landmarks[152] = NormalizedLandmark(0.5f, 0.8f, 0f) // chin
+        landmarks[1] = NormalizedLandmark(0.32f, 0.5f, 0f)  // nose shifted left
+
+        val result = FaceLandmarkMapper.estimateHeadPose(landmarks, null)
+
+        assertEquals(HeadPoseSource.LANDMARK_GEOMETRY, result.source)
+        assertTrue(result.yawDegrees < -15f)
+        assertEquals(HeadDirection.LEFT, result.direction)
+    }
+}
